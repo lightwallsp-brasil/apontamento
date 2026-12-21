@@ -417,19 +417,38 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
         <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.18em;color:#2b7be0">LIGHTWALL · FÁBRICA RIO CLARO</span><h1 style="margin:0;font-size:24px">Apontamento de produção</h1></div>
         <sc-if value="{{gWait}}" hint-placeholder-val="{{true}}"><span style="font-size:15px;color:#4a5b70">{{gMsg}}</span></sc-if>
         <sc-if value="{{gSignin}}" hint-placeholder-val="{{false}}">
-          <span style="font-size:14px;color:#4a5b70">Entre com a sua conta Microsoft da Lightwall. Cada apontamento fica registrado com o seu nome.</span>
-          <button class="btn" style="min-height:52px;font-size:16px" onClick="{{entrarMs}}">Entrar com a conta Microsoft</button>
+          <span style="font-size:14px;color:#4a5b70">Conecte este aparelho uma única vez com a conta do aparelho. Depois, cada pessoa entra com o próprio usuário e senha do app.</span>
+          <label class="lb" style="text-align:left">E-mail do aparelho<input class="in" type="email" value="{{dev.email}}" onChange="{{setDevEmail}}" autocomplete="username"></label>
+          <label class="lb" style="text-align:left">Senha do aparelho<input class="in" type="password" value="{{dev.pass}}" onChange="{{setDevPass}}" autocomplete="current-password"></label>
+          <sc-if value="{{hasSignErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{gSignErr}}</span></sc-if>
+          <button class="btn" style="min-height:52px;font-size:16px" onClick="{{entrarMs}}">Conectar este aparelho</button>
         </sc-if>
         <sc-if value="{{gNo}}" hint-placeholder-val="{{false}}">
-          <span style="background:#fff4d6;border:1px solid #ecd28f;color:#6b4a00;border-radius:10px;padding:12px;font-size:14px">A conta <b>{{gConta}}</b> não está liberada neste app. Peça para um administrador cadastrar o seu e-mail em Admin › Usuários.</span>
-          <button class="btn" onClick="{{recarregar}}">Já fui cadastrado, tentar de novo</button>
-          <button class="btn2" onClick="{{trocarConta}}">Entrar com outra conta</button>
+          <span style="background:#fff4d6;border:1px solid #ecd28f;color:#6b4a00;border-radius:10px;padding:12px;font-size:14px">A conta do aparelho não tem acesso aos dados. Confira as regras de acesso no Supabase.</span>
+          <button class="btn" onClick="{{recarregar}}">Tentar de novo</button>
+          <button class="btn2" onClick="{{trocarConta}}">Conectar com outra conta</button>
         </sc-if>
         <sc-if value="{{gErr}}" hint-placeholder-val="{{false}}">
           <span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:10px;padding:12px;font-size:13.5px;text-align:left">Não foi possível abrir os dados: {{gErrTxt}}</span>
           <button class="btn" onClick="{{recarregar}}">Tentar de novo</button>
-          <button class="btn2" onClick="{{trocarConta}}">Entrar com outra conta</button>
+          <button class="btn2" onClick="{{trocarConta}}">Conectar com outra conta</button>
         </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isSetup}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(1100px 520px at 50% -8%,#ffffff 0%,#eef3f9 48%,#dde6f1 100%)">
+      <div style="width:460px;background:#fff;border:1px solid #e6ebf1;border-radius:22px;padding:30px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(16,38,66,.16)">
+        <div><h1 style="margin:0;font-size:22px">Primeiro acesso</h1><span style="font-size:13px;color:#4a5b70">Crie o administrador do app. Depois, no Admin, cadastre os usuários da produção. Vale para todos os aparelhos.</span></div>
+        <label class="lb">Nome completo<input class="in" value="{{su.nome}}" onChange="{{setSuNome}}"></label>
+        <label class="lb">Usuário (login)<input class="in" value="{{su.login}}" onChange="{{setSuLogin}}" placeholder="ex.: eduardo"></label>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+          <label class="lb">Senha<input class="in" type="password" value="{{su.pass}}" onChange="{{setSuPass}}"></label>
+          <label class="lb">Confirmar senha<input class="in" type="password" value="{{su.pass2}}" onChange="{{setSuPass2}}"></label>
+        </div>
+        <sc-if value="{{suErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{suErrTxt}}</span></sc-if>
+        <button class="btn" onClick="{{criarAdmin}}">Criar administrador</button>
       </div>
     </div>
   </sc-if>
@@ -449,7 +468,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           <span style="font-size:15px;font-weight:500;color:#4a5b70;max-width:300px">Indicadores de produção e qualidade, usuários e registro de atividades</span>
         </button>
       </div>
-      <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:#4a5b70"><span>Conectado como <b>{{meNome}}</b> ({{meEmail}})</span><button class="btn2" style="min-height:34px;font-size:13px;padding:0 12px" onClick="{{trocarConta}}">Trocar de conta</button></div>
+      <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:#4a5b70"><span style="font-size:12.5px;color:#7a8899">Aparelho conectado a {{meEmail}}</span><button class="btn2" style="min-height:30px;font-size:12px;padding:0 10px" onClick="{{trocarConta}}">Trocar conta do aparelho</button></div>
     </div>
   </sc-if>
 
@@ -603,10 +622,10 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           <div style="flex:1;min-width:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden;display:flex;flex-direction:column">
             <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">Usuários</h2><span style="font-size:13px;color:#4a5b70">{{usrCount}}</span></div>
             <lw-table style="width:100%;border-collapse:collapse;font-size:13.5px">
-              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Nome</lw-th><lw-th class="th">E-mail</lw-th><lw-th class="th">Perfil</lw-th><lw-th class="th">Último acesso</lw-th><lw-th class="th" style="text-align:right">Registros</lw-th><lw-th class="th">Situação</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Nome</lw-th><lw-th class="th">Usuário</lw-th><lw-th class="th">Perfil</lw-th><lw-th class="th">Último acesso</lw-th><lw-th class="th" style="text-align:right">Registros</lw-th><lw-th class="th">Situação</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
               <lw-tbody>
                 <sc-for list="{{usrRows}}" as="u" hint-placeholder-count="5">
-                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{u.nome}}</lw-td><lw-td class="td">{{u.login}}</lw-td><lw-td class="td">{{u.perfil}}</lw-td><lw-td class="td">{{u.ultimo}}</lw-td><lw-td class="td" style="text-align:right">{{u.n}}</lw-td><lw-td class="td"><span style="{{u.chip}}">{{u.sit}}</span></lw-td><lw-td style="padding:5px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch"><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.toggle}}" disabled="{{u.self}}">{{u.togLabel}}</button></div></lw-td></lw-tr>
+                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{u.nome}}</lw-td><lw-td class="td">{{u.login}}</lw-td><lw-td class="td">{{u.perfil}}</lw-td><lw-td class="td">{{u.ultimo}}</lw-td><lw-td class="td" style="text-align:right">{{u.n}}</lw-td><lw-td class="td"><span style="{{u.chip}}">{{u.sit}}</span></lw-td><lw-td style="padding:5px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch"><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.reset}}">Nova senha</button><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.toggle}}" disabled="{{u.self}}">{{u.togLabel}}</button></div></lw-td></lw-tr>
                 </sc-for>
               </lw-tbody>
             </lw-table>
@@ -614,11 +633,15 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           <div style="width:290px;flex-shrink:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:16px;display:flex;flex-direction:column;gap:12px">
             <h2 style="margin:0;font-size:18px">Novo usuário</h2>
             <label class="lb">Nome completo<input class="in" value="{{nu.nome}}" onChange="{{setNuNome}}"></label>
-            <label class="lb">E-mail Microsoft<input class="in" value="{{nu.login}}" onChange="{{setNuLogin}}" placeholder="nome@lightwallbrasil.com"></label>
+            <label class="lb">Usuário (login)<input class="in" value="{{nu.login}}" onChange="{{setNuLogin}}" placeholder="ex.: qualidade.t2"></label>
             <label class="lb">Perfil<lw-select class="in" value="{{nu.perfil}}" onChange="{{setNuPerfil}}"><lw-option>Montagem</lw-option><lw-option>Injeção</lw-option><lw-option>Qualidade</lw-option><lw-option>Inspeção Final</lw-option><lw-option>Administrador</lw-option></lw-select></label>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <label class="lb">Senha<input class="in" type="password" value="{{nu.pass}}" onChange="{{setNuPass}}"></label>
+              <label class="lb">Confirmar senha<input class="in" type="password" value="{{nu.pass2}}" onChange="{{setNuPass2}}"></label>
+            </div>
             <sc-if value="{{nuErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{nuErrTxt}}</span></sc-if>
             <button class="btn" onClick="{{criarUsr}}">Criar usuário</button>
-            <span style="font-size:12px;color:#4a5b70">A pessoa entra com a própria conta Microsoft (sem senha do app). Para ela ver os dados, o e-mail também precisa ter acesso às listas no SharePoint. A criação e a desativação ficam no Registro de atividades.</span>
+            <span style="font-size:12px;color:#4a5b70">A senha fica guardada só como código (hash). A criação, a troca de senha e a desativação ficam no Registro de atividades.</span>
           </div>
         </div>
       </sc-if>
@@ -630,7 +653,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
       </sc-if>
       <sc-if value="{{isDados}}" hint-placeholder-val="{{false}}">
         <div style="flex:1;min-height:0;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px">
-          <div><h1 style="margin:0;font-size:23px">Dados e exportação</h1><span style="font-size:14px;color:#4a5b70">Os dados ficam nas listas do SharePoint (site LWFABRICA-SAOPAULO) e aparecem em todos os aparelhos em segundos.</span></div>
+          <div><h1 style="margin:0;font-size:23px">Dados e exportação</h1><span style="font-size:14px;color:#4a5b70">Os dados ficam no banco de dados do app na nuvem e aparecem em todos os aparelhos em segundos. Para levar à BD_Operacional no SharePoint, use Exportar.</span></div>
           <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Baterias</span><b style="font-size:26px">{{dd.nBat}}</b></div>
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Em andamento</span><b style="font-size:26px">{{dd.nAnd}}</b></div>
@@ -649,9 +672,9 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
             </div>
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px">
               <h2 style="margin:0;font-size:17px">Cópia de segurança</h2>
-              <span style="font-size:13px;color:#4a5b70">Baixa um arquivo com todas as baterias, traços, usuários e o registro de atividades, como está agora no SharePoint.</span>
+              <span style="font-size:13px;color:#4a5b70">Baixa um arquivo com todas as baterias, traços, usuários e o registro de atividades, como estão agora na nuvem.</span>
               <button class="btn" onClick="{{backup}}">Baixar backup</button>
-              <span style="font-size:12px;color:#5d6d80">O SharePoint já guarda o histórico de versões de cada item. Este arquivo é uma cópia extra.</span>
+              <span style="font-size:12px;color:#5d6d80">Guarde esta cópia no SharePoint de vez em quando, como segurança extra.</span>
             </div>
           </div>
           <span style="font-size:12px;color:#5d6d80">Versão do app {{dd.ver}} · {{dd.nUsr}} usuário(s) cadastrados.</span>
@@ -801,8 +824,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           </div>
           <sc-if value="{{delErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{delErrTxt}}</span></sc-if>
         </sc-if>
-        <sc-if value="{{delSoAdm}}" hint-placeholder-val="{{false}}"><div style="background:#efe6fa;border:1px solid #cdb9ec;color:#3f2470;border-radius:10px;padding:10px 12px;font-size:13px">Só um administrador pode excluir bateria. Peça para um administrador entrar neste aparelho com a conta dele (Trocar de conta, na tela inicial).</div></sc-if>
-        <span style="font-size:12px;color:#4a5b70">A exclusão fica no Registro de atividades com usuário, hora e motivo.</span>
+        <span style="font-size:12px;color:#4a5b70">A exclusão fica no Registro de atividades com usuário, administrador que autorizou, hora e motivo.</span>
         <div style="display:flex;gap:10px;justify-content:flex-end">
           <button class="btn2" onClick="{{cancelDel}}">Cancelar</button>
           <button class="btn" style="background:#b23434" onClick="{{confirmDel}}" disabled="{{noDelMot}}">Excluir bateria</button>
@@ -843,7 +865,6 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
 <script src="js/morphdom.min.js"></script>
 <script src="js/xlsx.mini.min.js"></script>
 <script src="config.js"></script>
-<script src="js/msal-browser.min.js"></script>
 <script src="js/runtime.js"></script>
 <script src="js/app.js"></script>
 <script>

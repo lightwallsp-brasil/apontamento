@@ -1,7 +1,7 @@
 # Apontamento de Produção — Lightwall
 
 App web (PWA) de apontamento de produção para os tablets da fábrica de Rio Claro.
-Os dados ficam nas listas SharePoint do site LWFABRICA-SAOPAULO (AP_Baterias, AP_Tracos, AP_Usuarios, AP_Registro), lidas e gravadas via Microsoft Graph com login da conta Microsoft 365 da Lightwall.
+Os dados ficam num banco Supabase (região São Paulo). Cada tablet é conectado uma vez com a conta do aparelho; cada pessoa entra com usuário e senha do app. O botão Exportar gera o Excel no layout da BD_Operacional.
 
 Endereço: https://lightwallsp-brasil.github.io/apontamento/
 

@@ -261,224 +261,185 @@ function exportXlsx(ciclos, tracos, tag){
   return {b:R.B.length, f:R.F.length, t:R.T.length};
 }
 
-// ===== Nuvem: login Microsoft (MSAL) + listas do SharePoint via Microsoft Graph =====
-// Cada bateria e cada traço é um item de lista (coluna Dados = JSON completo, AppId = id do app).
-// Usuários = AP_Usuarios (Email, Perfil, Ativo). Acessos/usuários do registro = AP_Registro.
+// ===== Nuvem: Supabase (PostgREST + Auth) =====
+// Cada aparelho entra uma vez com a conta do aparelho (Supabase Auth). Cada pessoa entra no app com usuário + senha (tabela usuarios).
+// Tabelas: baterias, tracos (id, dados jsonb, deleted, updated_at), usuarios (login, nome, perfil, ativo, ultimo, h, deleted, updated_at), registro (chave, d, h, u, onde, t).
 var CLOUD_CFG = window.LW_CFG || {};
-var GRAPH = 'https://graph.microsoft.com/v1.0';
 var CL = {phase:'start', msg:'', err:'', me:null, account:null, pending:0, lastSync:'', online:true, busy:false,
-  map:{bat:{}, tra:{}, usr:{}}, delta:{}, accSent:{}, siteId:null, ready:false};
+  map:{bat:{}, tra:{}, usr:{}}, cur:{}, accSent:{}, accQ:[], ready:false, denied:false};
+var TB = {bat:'baterias', tra:'tracos', usr:'usuarios', reg:'registro'};
 
 function clLog(){ try { console.log.apply(console, ['[nuvem]'].concat([].slice.call(arguments))); } catch (e) {} }
 
-// ---------- IndexedDB (cache local para abrir rápido e funcionar sem internet) ----------
 var IDB = {
   db:null,
   open:function(){ var me = this; if (me.db) return Promise.resolve(me.db);
-    return new Promise(function(res, rej){ if (!window.indexedDB) { res(null); return; }
-      var r = indexedDB.open('lw-apontamento', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
+    return new Promise(function(res){ if (!window.indexedDB) { res(null); return; }
+      var r = indexedDB.open('lw-apontamento-sb', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
       r.onsuccess = function(){ me.db = r.result; res(me.db); }; r.onerror = function(){ res(null); }; }); },
   get:function(k){ return this.open().then(function(db){ if (!db) return null; return new Promise(function(res){ var t = db.transaction('kv', 'readonly').objectStore('kv').get(k); t.onsuccess = function(){ res(t.result || null); }; t.onerror = function(){ res(null); }; }); }); },
   set:function(k, v){ return this.open().then(function(db){ if (!db) return; return new Promise(function(res){ var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = function(){ res(); }; tx.onerror = function(){ res(); }; }); }); }
 };
 
-// ---------- autenticação ----------
-var MSAL = null;
-var SCOPES = ['Sites.ReadWrite.All', 'User.Read'];
-function msalInit(){
-  if (!window.msal || !CLOUD_CFG.clientId) return Promise.reject(new Error('O app ainda não foi configurado (falta o ID do aplicativo do Entra ID em config.js).'));
-  MSAL = new msal.PublicClientApplication({auth:{clientId:CLOUD_CFG.clientId, authority:'https://login.microsoftonline.com/' + (CLOUD_CFG.tenantId || 'organizations'), redirectUri:location.origin + location.pathname.replace(/index\.html$/, '')},
-    cache:{cacheLocation:'localStorage'}});
-  return MSAL.initialize().then(function(){ return MSAL.handleRedirectPromise(); }).then(function(r){
-    var acc = (r && r.account) || MSAL.getActiveAccount() || MSAL.getAllAccounts()[0] || null;
-    if (acc) MSAL.setActiveAccount(acc);
-    return acc;
-  });
+// ---------- sessão do aparelho ----------
+var SES_KEY = 'lw-sb-sessao';
+function sesGet(){ try { return JSON.parse(localStorage.getItem(SES_KEY) || 'null'); } catch (e) { return null; } }
+function sesSet(x){ try { if (x) localStorage.setItem(SES_KEY, JSON.stringify(x)); else localStorage.removeItem(SES_KEY); } catch (e) {} }
+function authFetch(grant, body){
+  return fetch(CLOUD_CFG.url + '/auth/v1/token?grant_type=' + grant, {method:'POST', headers:{apikey:CLOUD_CFG.anonKey, 'Content-Type':'application/json'}, body:JSON.stringify(body)})
+    .then(function(r){ return r.json().then(function(j){ if (!r.ok) { var e = new Error(j.error_description || j.msg || j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+      var x = {at:j.access_token, rt:j.refresh_token, exp:Date.now() + (j.expires_in || 3600) * 1000, email:(j.user && j.user.email) || ''}; sesSet(x); return x; }); });
 }
-function signIn(selectAccount){ if (!MSAL) return; MSAL.loginRedirect({scopes:SCOPES, prompt:selectAccount ? 'select_account' : undefined}); }
+var REFRESHING = null;
 function getToken(){
-  var acc = MSAL.getActiveAccount();
-  return MSAL.acquireTokenSilent({scopes:SCOPES, account:acc}).then(function(r){ return r.accessToken; }).catch(function(e){
-    if (e && (e.name === 'InteractionRequiredAuthError' || /interaction_required|login_required|consent_required/.test(e.errorCode || ''))) { MSAL.acquireTokenRedirect({scopes:SCOPES, account:acc}); return new Promise(function(){}); }
-    throw e; });
+  var x = sesGet(); if (!x) return Promise.reject(Object.assign(new Error('Aparelho desconectado.'), {status:401}));
+  if (x.exp - Date.now() > 60000) return Promise.resolve(x.at);
+  if (!REFRESHING) REFRESHING = authFetch('refresh_token', {refresh_token:x.rt}).then(function(n){ n.email = n.email || x.email; sesSet(n); REFRESHING = null; return n.at; },
+    function(e){ REFRESHING = null; if (e.status === 400 || e.status === 401) { sesSet(null); CL.phase = 'signin'; CL.ready = false; refreshUI(); } throw e; });
+  return REFRESHING;
 }
+function devSignIn(email, pass){
+  CL.err = ''; CL.phase = 'loading'; CL.msg = 'Conectando o aparelho…'; refreshUI();
+  return authFetch('password', {email:String(email || '').trim(), password:pass}).then(function(){ cloudStart(); })
+    .catch(function(e){ CL.phase = 'signin'; CL.err = /invalid/i.test(e.message) ? 'E-mail ou senha do aparelho incorretos.' : (e.message || String(e)); refreshUI(); });
+}
+function signIn(){ sesSet(null); CL.ready = false; CL.phase = 'signin'; CL.err = ''; clearTimeout(POLL_T); refreshUI(); }
 
-// ---------- Graph ----------
-function gfetch(method, url, body, extraHeaders){
+function api(method, path, body, prefer){
   return getToken().then(function(tk){
-    var h = {Authorization:'Bearer ' + tk, Accept:'application/json'};
+    var h = {apikey:CLOUD_CFG.anonKey, Authorization:'Bearer ' + tk, Accept:'application/json'};
     if (body !== undefined) h['Content-Type'] = 'application/json';
-    Object.keys(extraHeaders || {}).forEach(function(k){ h[k] = extraHeaders[k]; });
-    return fetch(url.indexOf('http') === 0 ? url : GRAPH + url, {method:method, headers:h, body:body === undefined ? undefined : JSON.stringify(body)});
+    if (prefer) h.Prefer = prefer;
+    return fetch(CLOUD_CFG.url + '/rest/v1/' + path, {method:method, headers:h, body:body === undefined ? undefined : JSON.stringify(body)});
   }).then(function(r){
     if (r.status === 204) return null;
     return r.text().then(function(t){ var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {}
-      if (!r.ok) { var err = new Error((j && j.error && j.error.message) || ('HTTP ' + r.status)); err.status = r.status; err.body = j; throw err; }
+      if (!r.ok) { var err = new Error((j && (j.message || j.msg)) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
       return j; });
   });
 }
-var LISTS = {bat:'AP_Baterias', tra:'AP_Tracos', usr:'AP_Usuarios', reg:'AP_Registro'};
-function L(k){ return '/sites/' + CL.siteId + '/lists/' + encodeURIComponent(LISTS[k]); }
 
-// ---------- conversão item <-> objeto do app ----------
-function n2(x){ var v = Number(String(x == null ? '' : x).replace(',', '.')); return isFinite(v) && String(x).trim() !== '' ? v : null; }
-function batFields(c){ return {Title:'Bateria ' + pad(c.num) + ' · ' + (c.data || ''), AppId:c.id, Dados:JSON.stringify(c), NumBateria:c.num, Conjunto:c.conj || '', TipoBateria:c.tipo || '', Status:c.status || '',
-  SkuPal1:(c.sku || [])[0] || '', SkuPal2:(c.sku || [])[1] || '', SkuPal3:(c.sku || [])[2] || '', SkuPal4:(c.sku || [])[3] || ''}; }
-function traFields(t){ return {Title:'Traço ' + pad(t.n) + ' · ' + (t.data || ''), AppId:String(t.id), Dados:JSON.stringify(t), NumDia:t.n, Densidade:n2(t.dens), Flow:n2(t.flow), FornEPS:t.fornEps || '', FornCimento:t.fornCim || '', Hora:t.hora || ''}; }
-function usrFields(u){ return {Title:u.nome || '', Email:u.login, Perfil:u.perfil || '', Ativo:!!u.ativo, UltimoAcesso:u.ultimo || ''}; }
-function usrFrom(f){ return {login:String(f.Email || '').trim().toLowerCase(), nome:f.Title || f.Email || '', perfil:f.Perfil || 'Qualidade', ativo:f.Ativo !== false, ultimo:f.UltimoAcesso || ''}; }
-function accKey(a){ return [a.d, a.h, a.u, a.onde, a.t].join('|').slice(0, 120); }
+// ---------- conversão ----------
+function usrRow(u){ return {login:u.login, nome:u.nome || '', perfil:u.perfil || '', ativo:!!u.ativo, ultimo:u.ultimo || '', h:u.h || '', deleted:false}; }
+function usrFrom(r){ return {login:r.login, nome:r.nome || r.login, perfil:r.perfil || 'Qualidade', ativo:r.ativo !== false, ultimo:r.ultimo || '', h:r.h || ''}; }
+function accKey(a){ return [a.d, a.h, a.u, a.onde, a.t].join('|').slice(0, 200); }
 
-// ---------- leitura (delta) ----------
-function readDelta(k){
-  var start = CL.delta[k] || (L(k) + '/items/delta?$expand=fields');
-  var changed = [], removed = [];
-  function page(url){ return gfetch('GET', url).then(function(j){
-    (j.value || []).forEach(function(it){ if (it['@removed'] || it.deleted) removed.push(String(it.id)); else changed.push(it); });
-    if (j['@odata.nextLink']) return page(j['@odata.nextLink']);
-    CL.delta[k] = j['@odata.deltaLink'] || null; }); }
-  return page(start).then(function(){
-    var semCampos = changed.filter(function(it){ return !it.fields; });
-    return Promise.all(semCampos.map(function(it){ return gfetch('GET', L(k) + '/items/' + it.id + '?$expand=fields').then(function(x){ it.fields = x.fields; }).catch(function(){}); }));
-  }).then(function(){ return {changed:changed, removed:removed}; });
+// ---------- leitura incremental (updated_at) ----------
+function readTable(k){
+  var cur = CL.cur[k], all = [], step = 1000;
+  var col = k === 'reg' ? 'criado' : 'updated_at';
+  function page(off){
+    var q = TB[k] + '?select=*&order=' + col + '.asc&limit=' + step + '&offset=' + off + (cur ? '&' + col + '=gte.' + encodeURIComponent(cur) : '');
+    return api('GET', q).then(function(rows){ all = all.concat(rows || []); if ((rows || []).length === step) return page(off + step); });
+  }
+  return page(0).then(function(){ if (all.length) CL.cur[k] = all[all.length - 1][col]; return all; });
 }
-
-CL.mode = {};
-function readScan(k){
-  var all = [];
-  function page(url){ return gfetch('GET', url).then(function(j){ all = all.concat(j.value || []); if (j['@odata.nextLink']) return page(j['@odata.nextLink']); }); }
-  return page(L(k) + '/items?$expand=fields&$top=500').then(function(){
-    var ids = {}; all.forEach(function(it){ ids[String(it.id)] = 1; });
-    var removed = [], M = CL.map[k];
-    if (k !== 'reg') Object.keys(M).forEach(function(ak){ var m = M[ak]; if (m.iid && !ids[m.iid] && !m.dirty) removed.push(m.iid); });
-    var changed = all.filter(function(it){ if (k === 'reg') return true; var f = it.fields || {}, ak = k === 'usr' ? String(f.Email || '').toLowerCase() : String(f.AppId || ''); var m = M[ak]; return !m || m.json !== f.Dados || k === 'usr'; });
-    return {changed:changed, removed:removed}; });
-}
-function readList(k){
-  if (CL.mode[k] === 'scan') return readScan(k);
-  return readDelta(k).catch(function(e){ if (e.status && e.status !== 401 && e.status !== 403 && e.status < 500) { clLog('delta indisponível em', k, '- usando leitura completa', e.message); CL.mode[k] = 'scan'; CL.delta[k] = null; return readScan(k); } throw e; });
-}
-
-// aplica no estado do app o que veio da nuvem
-function applyRemote(k, res){
-  var app = window.__app; if (!app) return;
+function applyRemote(k, rows){
+  var app = window.__app; if (!app || !rows.length) return;
   var M = CL.map[k];
   app.setState(function(s){
-    var arr = k === 'bat' ? s.ciclos.slice() : k === 'tra' ? s.tracos.slice() : k === 'usr' ? s.users.slice() : s.acc.slice();
-    var keyOf = k === 'usr' ? function(o){ return o.login; } : k === 'reg' ? accKey : function(o){ return String(o.id); };
-    res.removed.forEach(function(iid){ var ak = Object.keys(M).find(function(a){ return M[a].iid === iid; }); if (!ak) return; delete M[ak]; arr = arr.filter(function(o){ return keyOf(o) !== ak; }); });
-    res.changed.forEach(function(it){ var f = it.fields || {}, obj;
-      if (k === 'usr') obj = usrFrom(f);
-      else if (k === 'reg') obj = {d:f.DataHora ? new Date(f.DataHora).toLocaleDateString('pt-BR') : '', h:f.DataHora ? new Date(f.DataHora).toTimeString().slice(0, 5) : '', u:f.Usuario || '', onde:f.Onde || '', t:f.Acao || ''};
-      else { try { obj = JSON.parse(f.Dados || 'null'); } catch (e) { obj = null; } }
-      if (!obj) return;
-      var ak = k === 'reg' ? (f.Chave || accKey(obj)) : keyOf(obj), js = JSON.stringify(obj);
-      if (k === 'reg') { var ak2 = accKey(obj); if (CL.accSent[ak] || CL.accSent[ak2]) { CL.accSent[ak] = CL.accSent[ak2] = 1; return; } CL.accSent[ak] = CL.accSent[ak2] = 1; arr.push(obj); return; }
-      if (M[ak] && M[ak].dirty) { M[ak].iid = String(it.id); return; } // alteração local ainda não enviada: mantém a local
-      M[ak] = {iid:String(it.id), json:js};
+    if (k === 'reg') { var acc = s.acc.slice(), mud = false;
+      rows.forEach(function(r){ if (CL.accSent[r.chave]) return; CL.accSent[r.chave] = 1; acc.push({d:r.d, h:r.h, u:r.u, onde:r.onde, t:r.t}); mud = true; });
+      return mud ? {acc:acc} : {}; }
+    var arr = k === 'bat' ? s.ciclos.slice() : k === 'tra' ? s.tracos.slice() : s.users.slice();
+    var keyOf = k === 'usr' ? function(o){ return o.login; } : function(o){ return String(o.id); };
+    rows.forEach(function(r){
+      var ak = k === 'usr' ? r.login : String(r.id);
+      if (M[ak] && M[ak].dirty) return; // alteração local ainda não enviada: mantém a local
+      if (r.deleted) { delete M[ak]; arr = arr.filter(function(o){ return keyOf(o) !== ak; }); M[ak] = {json:'__del'}; return; }
+      var obj = k === 'usr' ? usrFrom(r) : r.dados; if (!obj) return;
+      M[ak] = {json:JSON.stringify(obj)};
       var i = arr.findIndex(function(o){ return keyOf(o) === ak; });
       if (i >= 0) arr[i] = obj; else arr.push(obj);
     });
     var o = {};
-    if (k === 'bat') o.ciclos = arr; else if (k === 'tra') { arr.sort(function(a, b){ return (a.id > b.id) ? 1 : -1; }); o.tracos = arr; } else if (k === 'usr') o.users = arr; else o.acc = arr;
+    if (k === 'bat') o.ciclos = arr; else if (k === 'tra') { arr.sort(function(a, b){ return (a.id > b.id) ? 1 : -1; }); o.tracos = arr; } else o.users = arr;
     return o;
   });
 }
 
-// ---------- escrita (fila) ----------
+// ---------- escrita ----------
 var PUSHING = false, PUSH_AGAIN = false, PUSH_T = null;
 function markDirty(s){
-  // compara o estado com a última versão conhecida da nuvem
-  var n = 0;
   var scan = function(k, arr, keyOf){ var M = CL.map[k], seen = {};
     arr.forEach(function(o){ var ak = keyOf(o), js = JSON.stringify(o); seen[ak] = 1; var m = M[ak];
-      if (!m) { M[ak] = {iid:null, json:null, dirty:true, obj:o}; n++; }
-      else if (m.json !== js) { m.dirty = true; m.obj = o; n++; } });
-    Object.keys(M).forEach(function(ak){ if (seen[ak]) return; if (M[ak].iid) { M[ak].dirty = true; M[ak].del = true; n++; } else delete M[ak]; }); };
+      if (!m || m.json !== js) M[ak] = {json:m ? m.json : null, dirty:true, obj:o}; });
+    Object.keys(M).forEach(function(ak){ if (seen[ak] || M[ak].json === '__del') return; if (M[ak].json !== null || M[ak].dirty) { M[ak].dirty = true; M[ak].del = true; M[ak].obj = null; } }); };
   scan('bat', s.ciclos || [], function(o){ return String(o.id); });
   scan('tra', s.tracos || [], function(o){ return String(o.id); });
   scan('usr', s.users || [], function(o){ return o.login; });
-  (s.acc || []).forEach(function(a){ var ak = accKey(a); if (!CL.accSent[ak]) { CL.accSent[ak] = 'novo'; CL.accQ = (CL.accQ || []).concat([{k:ak, a:a}]); n++; } });
-  return n;
+  (s.acc || []).forEach(function(a){ var ak = accKey(a); if (!CL.accSent[ak]) { CL.accSent[ak] = 'novo'; CL.accQ.push({k:ak, a:a}); } });
 }
 function cloudAfterUp(s){
   if (!CL.ready) return;
   markDirty(s); countPending(); saveCache();
-  clearTimeout(PUSH_T); PUSH_T = setTimeout(pushAll, 600);
+  clearTimeout(PUSH_T); PUSH_T = setTimeout(pushAll, 500);
 }
-function countPending(){ var n = (CL.accQ || []).length; ['bat','tra','usr'].forEach(function(k){ Object.keys(CL.map[k]).forEach(function(ak){ if (CL.map[k][ak].dirty) n++; }); }); CL.pending = n; }
+function countPending(){ var n = CL.accQ.length; ['bat','tra','usr'].forEach(function(k){ Object.keys(CL.map[k]).forEach(function(ak){ if (CL.map[k][ak].dirty) n++; }); }); CL.pending = n; }
 function pushAll(){
   if (PUSHING) { PUSH_AGAIN = true; return Promise.resolve(); }
-  PUSHING = true; var tasks = [];
-  ['bat','tra','usr'].forEach(function(k){ var M = CL.map[k]; Object.keys(M).forEach(function(ak){ var m = M[ak]; if (!m.dirty) return; tasks.push({k:k, ak:ak, m:m}); }); });
-  var acc = (CL.accQ || []).slice();
-  var chain = Promise.resolve(), falhou = false;
-  tasks.forEach(function(t){ chain = chain.then(function(){ if (falhou) return; var m = t.m, sent = m.obj ? JSON.stringify(m.obj) : null;
-    var f = m.obj ? (t.k === 'bat' ? batFields(m.obj) : t.k === 'tra' ? traFields(m.obj) : usrFields(m.obj)) : null;
-    var p;
-    if (m.del) p = m.iid ? gfetch('DELETE', L(t.k) + '/items/' + m.iid).catch(function(e){ if (e.status !== 404) throw e; }).then(function(){ delete CL.map[t.k][t.ak]; }) : Promise.resolve(delete CL.map[t.k][t.ak]);
-    else if (m.iid) p = gfetch('PATCH', L(t.k) + '/items/' + m.iid + '/fields', f).then(function(){ m.json = sent; if (JSON.stringify(m.obj) === sent) m.dirty = false; });
-    else if (t.k === 'usr') p = gfetch('GET', L('usr') + "/items?$expand=fields&$filter=fields/Email eq '" + t.ak.replace(/'/g, "''") + "'", undefined, {Prefer:'HonorNonIndexedQueriesWarningMayFailRandomly'}).then(function(j){ var ex = (j.value || [])[0];
-        return ex ? gfetch('PATCH', L('usr') + '/items/' + ex.id + '/fields', f).then(function(){ m.iid = String(ex.id); }) : gfetch('POST', L('usr') + '/items', {fields:f}).then(function(r){ m.iid = String(r.id); }); }).then(function(){ m.json = sent; if (JSON.stringify(m.obj) === sent) m.dirty = false; });
-    else p = gfetch('POST', L(t.k) + '/items', {fields:f}).then(function(r){ m.iid = String(r.id); m.json = sent; if (JSON.stringify(m.obj) === sent) m.dirty = false; });
-    return p.catch(function(e){ falhou = true; CL.err = e.message || String(e); clLog('falha ao gravar', t.k, t.ak, e); }); }); });
-  acc.forEach(function(q){ chain = chain.then(function(){ if (falhou) return; var a = q.a, dt = new Date();
-    return gfetch('POST', L('reg') + '/items', {fields:{Title:(a.onde || '').slice(0, 250), DataHora:dt.toISOString(), Usuario:a.u || '', Onde:a.onde || '', Acao:a.t || '', Chave:q.k}}).then(function(){
-      CL.accSent[q.k] = 1; CL.accQ = (CL.accQ || []).filter(function(x){ return x.k !== q.k; }); }).catch(function(e){ falhou = true; CL.err = e.message || String(e); }); }); });
+  PUSHING = true; var falhou = false, chain = Promise.resolve();
+  ['bat','tra','usr'].forEach(function(k){
+    var M = CL.map[k], rows = [], keys = [];
+    Object.keys(M).forEach(function(ak){ var m = M[ak]; if (!m.dirty) return; keys.push([ak, m.obj ? JSON.stringify(m.obj) : '__del']);
+      if (m.del) rows.push(k === 'usr' ? {login:ak, nome:'', perfil:'', ativo:false, ultimo:'', h:'', deleted:true} : {id:ak, dados:null, deleted:true});
+      else rows.push(k === 'usr' ? usrRow(m.obj) : {id:ak, dados:m.obj, deleted:false}); });
+    if (!rows.length) return;
+    chain = chain.then(function(){ if (falhou) return;
+      return api('POST', TB[k] + '?on_conflict=' + (k === 'usr' ? 'login' : 'id'), rows, 'resolution=merge-duplicates,return=minimal').then(function(){
+        keys.forEach(function(kv){ var m = M[kv[0]]; if (!m) return; var now = m.obj ? JSON.stringify(m.obj) : '__del';
+          if (now === kv[1]) { m.json = kv[1]; m.dirty = false; m.del = false; m.obj = null; } });
+      }).catch(function(e){ falhou = true; CL.err = e.message || String(e); clLog('falha ao gravar', k, e); }); });
+  });
+  var q = CL.accQ.slice();
+  if (q.length) chain = chain.then(function(){ if (falhou) return;
+    return api('POST', TB.reg + '?on_conflict=chave', q.map(function(x){ return {chave:x.k, d:x.a.d || '', h:x.a.h || '', u:x.a.u || '', onde:x.a.onde || '', t:x.a.t || ''}; }), 'resolution=ignore-duplicates,return=minimal').then(function(){
+      q.forEach(function(x){ CL.accSent[x.k] = 1; }); CL.accQ = CL.accQ.filter(function(x){ return CL.accSent[x.k] !== 1; });
+    }).catch(function(e){ falhou = true; CL.err = e.message || String(e); }); });
   return chain.then(function(){
     PUSHING = false; countPending();
-    if (!falhou) { CL.err = ''; CL.lastSync = hhmm(); }
+    CL.online = !falhou || CL.online; if (!falhou) { CL.err = ''; CL.lastSync = hhmm(); }
     saveCache(); refreshUI();
     if (PUSH_AGAIN) { PUSH_AGAIN = false; return pushAll(); }
-    if (falhou) { clearTimeout(PUSH_T); PUSH_T = setTimeout(pushAll, 15000); }
+    if (falhou) { CL.online = false; clearTimeout(PUSH_T); PUSH_T = setTimeout(pushAll, 15000); }
   });
 }
 
-// ---------- ciclo de sincronização ----------
+// ---------- sincronização ----------
 var POLL_T = null;
 function pullAll(){
   if (CL.busy) return Promise.resolve();
-  CL.busy = true;
-  var ks = ['usr','bat','tra','reg'], chain = Promise.resolve(), ok = true;
-  ks.forEach(function(k){ chain = chain.then(function(){ return readList(k).then(function(r){ if (r.changed.length || r.removed.length) applyRemote(k, r); }).catch(function(e){
-    if (e.status === 410) { CL.delta[k] = null; } ok = false; CL.err = e.message || String(e); clLog('falha ao ler', k, e); }); }); });
+  CL.busy = true; var ok = true, chain = Promise.resolve();
+  ['usr','bat','tra','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ applyRemote(k, rows); }).catch(function(e){
+    if (e.status === 401 || e.status === 403) CL.denied = true; ok = false; CL.err = e.message || String(e); clLog('falha ao ler', k, e); }); }); });
   return chain.then(function(){ CL.busy = false; CL.online = ok; if (ok) { CL.lastSync = hhmm(); if (!CL.pending) CL.err = ''; } saveCache(); refreshUI(); });
 }
-function schedulePoll(){ clearTimeout(POLL_T); POLL_T = setTimeout(function(){ (document.hidden ? Promise.resolve() : pullAll()).then(function(){ if (CL.pending) pushAll(); schedulePoll(); }); }, CLOUD_CFG.pollMs || 10000); }
+function schedulePoll(){ clearTimeout(POLL_T); POLL_T = setTimeout(function(){ (document.hidden || !CL.ready ? Promise.resolve() : pullAll()).then(function(){ if (CL.pending) pushAll(); if (CL.ready) schedulePoll(); }); }, CLOUD_CFG.pollMs || 5000); }
 function refreshUI(){ var app = window.__app; if (!app) return; updateMe(); app.forceUpdate(); }
-function updateMe(){ var app = window.__app; if (!app || !CL.account) return; var em = String(CL.account.username || '').toLowerCase();
-  CL.me = (app.state.users || []).find(function(u){ return u.login === em; }) || null; }
+function updateMe(){ var app = window.__app; if (!app) return; var lg = app.state.user; CL.me = lg ? ((app.state.users || []).find(function(u){ return u.login === lg; }) || null) : null;
+  var x = sesGet(); CL.account = x ? {username:x.email} : null; }
 
 var CACHE_T = null;
-function saveCache(){ clearTimeout(CACHE_T); CACHE_T = setTimeout(function(){ var app = window.__app; if (!app || !CL.account) return; var s = app.state;
-  IDB.set('cache:' + CL.account.username.toLowerCase(), {v:2, ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc.slice(-3000), map:CL.map, delta:CL.delta, accSent:CL.accSent, accQ:CL.accQ || [], siteId:CL.siteId}); }, 400); }
+function saveCache(){ clearTimeout(CACHE_T); CACHE_T = setTimeout(function(){ var app = window.__app; if (!app) return; var s = app.state;
+  IDB.set('cache', {v:3, url:CLOUD_CFG.url, ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc.slice(-3000), map:CL.map, cur:CL.cur, accSent:CL.accSent, accQ:CL.accQ}); }, 400); }
 
 function cloudStart(){
-  CL.phase = 'start'; refreshUI();
-  msalInit().then(function(acc){
-    if (!acc) { CL.phase = 'signin'; refreshUI(); return; }
-    CL.account = acc; CL.phase = 'loading'; CL.msg = 'Carregando dados do SharePoint…'; refreshUI();
-    return IDB.get('cache:' + acc.username.toLowerCase()).then(function(c){
-      if (c && c.v === 2) { CL.map = c.map || CL.map; CL.delta = c.delta || {}; CL.accSent = c.accSent || {}; CL.accQ = c.accQ || []; CL.siteId = c.siteId;
-        window.__app.setState({ciclos:c.ciclos || [], tracos:c.tracos || [], users:c.users || [], acc:c.acc || []}); }
-      var site = CL.siteId ? Promise.resolve() : gfetch('GET', '/sites/' + (CLOUD_CFG.siteHost || 'lightwall.sharepoint.com') + ':' + (CLOUD_CFG.sitePath || '/sites/LWFABRICA-SAOPAULO') + '?$select=id').then(function(j){ CL.siteId = j.id; });
-      return site.then(pullAll).then(function(){
-        updateMe();
-        if (c && c.v === 2) countPending();
-        CL.ready = true;
-        if (!CL.me || !CL.me.ativo) { CL.phase = 'noaccess'; refreshUI(); return; }
-        CL.phase = 'ready';
-        var app = window.__app; app.setState({user:CL.me.login});
-        if (CL.pending) pushAll();
-        refreshUI(); schedulePoll();
-      }).catch(function(e){
-        // sem internet: usa o cache, se houver
-        if (c && c.v === 2) { updateMe(); CL.ready = true; CL.online = false; CL.err = e.message; if (CL.me && CL.me.ativo) { CL.phase = 'ready'; window.__app.setState({user:CL.me.login}); schedulePoll(); } else CL.phase = 'noaccess'; refreshUI(); return; }
-        throw e; });
+  if (!CLOUD_CFG.url || !CLOUD_CFG.anonKey) { CL.phase = 'error'; CL.err = 'O app ainda não foi configurado (falta o endereço do Supabase em config.js).'; refreshUI(); return; }
+  if (!sesGet()) { CL.phase = 'signin'; refreshUI(); return; }
+  CL.phase = 'loading'; CL.msg = 'Carregando dados…'; refreshUI();
+  IDB.get('cache').then(function(c){
+    var temCache = c && c.v === 3 && c.url === CLOUD_CFG.url;
+    if (temCache) { CL.map = c.map || CL.map; CL.cur = c.cur || {}; CL.accSent = c.accSent || {}; CL.accQ = c.accQ || [];
+      window.__app.setState({ciclos:c.ciclos || [], tracos:c.tracos || [], users:c.users || [], acc:c.acc || []}); countPending(); }
+    return pullAll().then(function(){
+      if (CL.denied && !temCache) { CL.phase = 'noaccess'; refreshUI(); return; }
+      CL.ready = true; CL.phase = 'ready';
+      if (CL.pending) pushAll();
+      refreshUI(); schedulePoll();
     });
   }).catch(function(e){ CL.phase = 'error'; CL.err = (e && e.message) || String(e); clLog(e); refreshUI(); });
 }
-window.addEventListener('online', function(){ if (CL.ready) { pullAll().then(function(){ if (CL.pending) pushAll(); }); } });
+window.addEventListener('online', function(){ if (CL.ready) pullAll().then(function(){ if (CL.pending) pushAll(); }); });
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && CL.ready) pullAll(); });
 
 function cloudStatus(){
@@ -655,9 +616,9 @@ class Component extends DCLogic {
       v.askDelCur = function(){ self.up(function(n){ n.modal = 'del'; n.delId = cur.id; n.delMot = ''; n.delAdm = ''; n.delPass = ''; n.delErr = ''; }); };
     }
     var dc = s.ciclos.find(function(c){ return c.id === s.delId; });
-    v.mDel = s.modal === 'del' && !!dc; v.delMot = s.delMot; v.delNeedAdm = false; v.delSoAdm = !isAdmU; v.delAdm = s.delAdm || ''; v.delPass = s.delPass || ''; v.delErr = !!s.delErr; v.delErrTxt = s.delErr || '';
+    v.mDel = s.modal === 'del' && !!dc; v.delMot = s.delMot; v.delNeedAdm = !isAdmU; v.delAdm = s.delAdm || ''; v.delPass = s.delPass || ''; v.delErr = !!s.delErr; v.delErrTxt = s.delErr || '';
     v.delAdms = s.users.filter(function(u){ return u.ativo && u.perfil === 'Administrador'; }).map(function(u){ return {v:u.login, l:u.nome + ' (' + u.login + ')'}; });
-    v.noDelMot = !s.delMot || !isAdmU;
+    v.noDelMot = !s.delMot || (!isAdmU && (!s.delAdm || !s.delPass));
     v.setDelAdm = function(e){ var val = e.target.value; self.up(function(n){ n.delAdm = val; n.delErr = ''; }); };
     v.setDelPass = function(e){ var val = e.target.value; self.up(function(n){ n.delPass = val; n.delErr = ''; }); };
     v.del = dc ? {title:'Bateria ' + pad(dc.num), sub:modelo(dc.tipo) + ' · ' + dc.esp + ' · ' + dc.data + ' · Turno ' + dc.turno + ' · ' + dc.status,
@@ -779,8 +740,8 @@ class Component extends DCLogic {
       printLotes:function(){ self.up(function(){}, 'Etiquetas dos 4 paletes enviadas para a impressora às ' + hhmm() + '.'); },
       setDelMot:function(e){ var val = e.target.value; self.up(function(n){ n.delMot = val; }); },
       cancelDel:function(){ self.up(function(n){ n.modal = n.fichaId && n.delId === n.fichaId ? 'ficha' : null; n.delId = null; }); },
-      confirmDel:function(){ var t = dc ? 'Bateria ' + pad(dc.num) : ''; if (!isAdmU) { self.up(function(n){ n.delErr = 'Só um administrador pode excluir bateria. Peça para um administrador entrar neste aparelho.'; }); return; }
-        var aut = ME; self.up(function(n){ n.acc.push({d:hoje(), h:hhmm(), u:ME, onde:t + ' (' + dc.data.slice(0, 5) + ' T' + dc.turno + ')', t:'Excluiu a bateria (' + n.delMot + ')' + (aut !== ME ? ', autorizado por ' + aut : '')}); n.ciclos = n.ciclos.filter(function(c){ return c.id !== n.delId; }); if (n.selId === n.delId) n.selId = null; if (n.fichaId === n.delId) n.fichaId = null; n.delId = null; n.modal = null; n.focus = null; n.sel = []; n.draft = null; }, t + ' excluída às ' + hhmm() + ' (motivo: ' + s.delMot + ').'); },
+      confirmDel:function(){ var t = dc ? 'Bateria ' + pad(dc.num) : ''; if (!isAdmU && !(function(){ var a = s.users.find(function(q){ return q.login === s.delAdm && q.perfil === 'Administrador' && q.ativo; }); return a && a.h === pwHash(a.login, s.delPass); })()) { self.up(function(n){ n.delErr = 'Senha do administrador incorreta.'; }); return; }
+        var aut = isAdmU ? ME : s.delAdm; self.up(function(n){ n.acc.push({d:hoje(), h:hhmm(), u:ME, onde:t + ' (' + dc.data.slice(0, 5) + ' T' + dc.turno + ')', t:'Excluiu a bateria (' + n.delMot + ')' + (aut !== ME ? ', autorizado por ' + aut : '')}); n.ciclos = n.ciclos.filter(function(c){ return c.id !== n.delId; }); if (n.selId === n.delId) n.selId = null; if (n.fichaId === n.delId) n.fichaId = null; n.delId = null; n.modal = null; n.focus = null; n.sel = []; n.draft = null; }, t + ' excluída às ' + hhmm() + ' (motivo: ' + s.delMot + ').'); },
       setOk:function(){ self.up(function(n){ var c = self.cur(n), x = c.pos[n.focus]; if (sc === 'final' && x.res === 'rep') log(c, 'P' + x.p + '-' + pad(x.n) + ' mudou de reprovado para aprovado'); x.res = 'ok'; x.def = ''; x.disp = ''; }); },
       setRep:function(){ self.up(function(n){ var c = self.cur(n), x = c.pos[n.focus]; if (sc === 'final' && x.res === 'ok') log(c, 'P' + x.p + '-' + pad(x.n) + ' mudou de aprovado para reprovado'); x.res = 'rep'; if (sc === 'final') x.loc = 'Preparação'; }); },
       setDef:function(e){ var val = e.target.value; self.up(function(n){ self.cur(n).pos[n.focus].def = val; }); },
@@ -811,13 +772,13 @@ class Component extends DCLogic {
     v.loginArea = s.lgArea === 'admin' ? 'Admin' : 'Produção'; v.lg = s.lg; v.lgErr = !!s.lgErr; v.lgErrTxt = s.lgErr;
     v.lgUsers = s.users.filter(function(u){ return u.ativo; }).map(function(u){ return {v:u.login, l:u.nome + ' (' + u.login + ')'}; });
     var acc = function(n, t, onde){ n.acc.push({d:hoje(), h:hhmm(), u:n.user || ME, onde:onde || 'Usuários', t:t}); };
-    v.goProd = function(){ var me = CL.me; if (!me || !me.ativo) return; self.up(function(n){ n.user = me.login; n.mode = 'prod'; var uu = n.users.find(function(x){ return x.login === me.login; }); if (uu) uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, 'Entrou na Produção', 'Acesso'); }, 'Bem-vindo, ' + me.nome + '.'); };
-    v.goAdmin = function(){ var me = CL.me; if (!me || !me.ativo) return; if (me.perfil !== 'Administrador') { self.up(function(){}, 'Seu perfil (' + me.perfil + ') não tem acesso ao Admin.'); return; } self.up(function(n){ n.user = me.login; n.mode = 'admin'; var uu = n.users.find(function(x){ return x.login === me.login; }); if (uu) uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, 'Entrou no Admin', 'Acesso'); }); };
+    v.goProd = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'prod'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
+    v.goAdmin = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'admin'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
     v.goHome = function(){ self.up(function(n){ n.mode = 'home'; }); };
     v.setLgUser = function(e){ var val = e.target.value; self.up(function(n){ n.lg.user = val; n.lgErr = ''; }); };
     v.setLgPass = function(e){ var val = e.target.value; self.up(function(n){ n.lg.pass = val; n.lgErr = ''; }); };
     v.doLogin = function(){ var u = s.users.find(function(x){ return x.login === s.lg.user; });
-      var err = !u ? 'Selecione o usuário.' : (String(s.lg.pass).length < 4 ? 'Senha incorreta.' : (s.lgArea === 'admin' && u.perfil !== 'Administrador' ? 'Este usuário não tem acesso ao Admin.' : ''));
+      var err = !u ? 'Selecione o usuário.' : (!u.ativo ? 'Usuário desativado.' : (u.h !== pwHash(u.login, s.lg.pass) ? 'Senha incorreta.' : (s.lgArea === 'admin' && u.perfil !== 'Administrador' ? 'Este usuário não tem acesso ao Admin.' : '')));
       if (err) { self.up(function(n){ n.lgErr = err; }); return; }
       self.up(function(n){ n.user = u.login; n.mode = n.lgArea; n.lg = {user:'', pass:''}; var uu = n.users.find(function(x){ return x.login === u.login; }); uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, n.lgArea === 'admin' ? 'Entrou no Admin' : 'Entrou na Produção', 'Acesso'); }, 'Bem-vindo, ' + u.nome + '.'); };
     v.logout = function(){ self.up(function(n){ acc(n, 'Saiu do app', 'Acesso'); n.user = ''; n.mode = 'home'; n.modal = null; }); };
@@ -1128,18 +1089,25 @@ class Component extends DCLogic {
       }
     }
     // portão de acesso: login Microsoft e carga do SharePoint
-    v.isGate = CL.phase !== 'ready'; if (v.isGate) { v.isHome = false; v.isLogin = false; v.isProd = false; v.isAdmin = false; v.isPainel = false; v.isUsuarios = false; v.isRegistro = false; v.isDados = false; v.logged = false; }
+    v.isGate = CL.phase !== 'ready'; v.isSetup = !v.isGate && !s.users.some(function(u){ return u.h && u.ativo && u.perfil === 'Administrador'; }); if (v.isGate || v.isSetup) { v.isHome = false; v.isLogin = false; v.isProd = false; v.isAdmin = false; v.isPainel = false; v.isUsuarios = false; v.isRegistro = false; v.isDados = false; v.logged = false; }
     v.gWait = CL.phase === 'start' || CL.phase === 'loading'; v.gSignin = CL.phase === 'signin'; v.gNo = CL.phase === 'noaccess'; v.gErr = CL.phase === 'error';
     v.gMsg = CL.phase === 'loading' ? (CL.msg || 'Carregando…') : 'Abrindo…'; v.gErrTxt = CL.err || '';
     v.gConta = CL.account ? CL.account.username : '';
-    v.entrarMs = function(){ signIn(false); }; v.trocarConta = function(){ signIn(true); }; v.recarregar = function(){ location.reload(); };
-    v.meNome = CL.me ? CL.me.nome + ' · ' + CL.me.perfil : ''; v.meEmail = CL.account ? CL.account.username : '';
-    v.meAdmin = !!(CL.me && CL.me.perfil === 'Administrador');
+    v.dev = s.dev || {email:'', pass:''}; v.setDevEmail = function(e){ var val = e.target.value; self.setState(function(q){ return {dev:{email:val, pass:(q.dev || {}).pass || ''}}; }); }; v.setDevPass = function(e){ var val = e.target.value; self.setState(function(q){ return {dev:{email:(q.dev || {}).email || '', pass:val}}; }); };
+    v.entrarMs = function(){ var d = self.state.dev || {}; devSignIn(d.email, d.pass); self.setState({dev:{email:d.email || '', pass:''}}); }; v.trocarConta = function(){ if (confirm('Desconectar este aparelho? Será preciso a senha do aparelho para conectar de novo.')) signIn(); }; v.gSignErr = CL.phase === 'signin' && CL.err ? CL.err : ''; v.hasSignErr = !!v.gSignErr; v.recarregar = function(){ location.reload(); };
+    v.meEmail = CL.account ? CL.account.username : '';
+    v.su = s.su || {}; v.suErr = !!s.suErr; v.suErrTxt = s.suErr;
+    var setSu = function(k){ return function(e){ var val = e.target.value; self.up(function(n){ n.su[k] = val; n.suErr = ''; }); }; };
+    v.setSuNome = setSu('nome'); v.setSuLogin = setSu('login'); v.setSuPass = setSu('pass'); v.setSuPass2 = setSu('pass2');
+    v.criarAdmin = function(){ var u = s.su, lgn = String(u.login || '').trim().toLowerCase();
+      var err = !u.nome ? 'Informe o nome.' : (!lgn ? 'Informe o usuário.' : (s.users.some(function(x){ return x.login === lgn; }) ? 'Já existe um usuário com esse login.' : (String(u.pass).length < 4 ? 'A senha precisa ter pelo menos 4 caracteres.' : (u.pass !== u.pass2 ? 'As senhas não conferem.' : ''))));
+      if (err) { self.up(function(n){ n.suErr = err; }); return; }
+      self.up(function(n){ n.users.push({login:lgn, nome:u.nome, perfil:'Administrador', ultimo:'', ativo:true, h:pwHash(lgn, u.pass)}); n.acc.push({d:hoje(), h:hhmm(), u:lgn, onde:'Usuários', t:'Criou o primeiro administrador (' + lgn + ')'}); n.su = {nome:'', login:'', pass:'', pass2:''}; n.mode = 'home'; }, 'Administrador ' + lgn + ' criado. Entre no Admin para cadastrar os usuários da produção.'); };
     v.saveErr = cloudStatus(); v.hasSaveErr = !!v.saveErr; v.syncSt = 'border-radius:999px;padding:4px 10px;font-weight:600;' + (CL.pending && (!CL.online || CL.err) ? 'background:#f4c45a;color:#3d2a00' : (!CL.online ? 'background:#f4c45a;color:#3d2a00' : 'background:rgba(255,255,255,.12);color:#dbe4ef;border:1px solid #3d5a7c'));
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'2.0.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
@@ -1154,16 +1122,16 @@ class Component extends DCLogic {
     // usuários
     var nReg = {}; s.ciclos.forEach(function(c){ c.log.forEach(function(g){ nReg[g.u] = (nReg[g.u] || 0) + 1; }); }); s.tracos.forEach(function(t){ nReg[t.user] = (nReg[t.user] || 0) + 1; });
     v.usrRows = s.users.map(function(u){ return {nome:u.nome, login:u.login, perfil:u.perfil, ultimo:u.ultimo || '—', n:'' + (nReg[u.login] || 0), sit:u.ativo ? 'Ativo' : 'Inativo', chip:chip(u.ativo ? 'Concluída' : 'Exportada'), self:u.login === s.user, togLabel:u.ativo ? 'Desativar' : 'Ativar',
-      reset:function(){ self.up(function(n){ acc(n, 'Redefiniu a senha de ' + u.login); }, 'Senha de ' + u.login + ' redefinida. A pessoa troca no próximo acesso.'); },
+      reset:function(){ self.up(function(n){ var x = n.users.find(function(q){ return q.login === u.login; }); x.h = pwHash(x.login, '1234'); acc(n, 'Redefiniu a senha de ' + u.login); }, 'Senha de ' + u.login + ' redefinida para 1234.'); },
       toggle:function(){ self.up(function(n){ var x = n.users.find(function(q){ return q.login === u.login; }); x.ativo = !x.ativo; acc(n, (x.ativo ? 'Ativou ' : 'Desativou ') + u.login); }); }}; });
     v.usrCount = s.users.filter(function(u){ return u.ativo; }).length + ' ativo(s) de ' + s.users.length;
     v.nu = s.nu; v.nuErr = !!s.nuErr; v.nuErrTxt = s.nuErr;
     var setN = function(k){ return function(e){ var val = e.target.value; self.up(function(n){ n.nu[k] = val; n.nuErr = ''; }); }; };
     Object.assign(v, {setNuNome:setN('nome'), setNuLogin:setN('login'), setNuPerfil:setN('perfil'), setNuPass:setN('pass'), setNuPass2:setN('pass2')});
     v.criarUsr = function(){ var u = s.nu, lgn = String(u.login || '').trim().toLowerCase();
-      var err = !u.nome ? 'Informe o nome.' : (!lgn ? 'Informe o e-mail.' : (s.users.some(function(x){ return x.login === lgn; }) ? 'Esse e-mail já está cadastrado.' : (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(lgn) ? 'Informe o e-mail Microsoft da pessoa.' : '')));
+      var err = !u.nome ? 'Informe o nome.' : (!lgn ? 'Informe o usuário.' : (s.users.some(function(x){ return x.login === lgn; }) ? 'Já existe um usuário com esse login.' : (String(u.pass).length < 4 ? 'A senha precisa ter pelo menos 4 caracteres.' : (u.pass !== u.pass2 ? 'As senhas não conferem.' : ''))));
       if (err) { self.up(function(n){ n.nuErr = err; }); return; }
-      self.up(function(n){ n.users.push({login:lgn, nome:u.nome, perfil:u.perfil, ultimo:'', ativo:true}); acc(n, 'Criou o usuário ' + lgn + ' (' + u.perfil + ')'); n.nu = {nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}; }, 'Usuário ' + lgn + ' criado. Ele entra com a própria conta Microsoft.'); };
+      self.up(function(n){ n.users.push({login:lgn, nome:u.nome, perfil:u.perfil, ultimo:'', ativo:true, h:pwHash(lgn, u.pass)}); acc(n, 'Criou o usuário ' + lgn + ' (' + u.perfil + ')'); n.nu = {nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}; }, 'Usuário ' + lgn + ' criado.'); };
     // registro
     var RG = [];
     s.ciclos.forEach(function(c){ c.log.forEach(function(g){ RG.push({d:g.d || c.data, h:g.h, u:g.u, onde:'Bateria ' + pad(c.num) + ' (' + c.data.slice(0, 5) + ' T' + c.turno + ')', t:g.t, k:'bat'}); }); });
