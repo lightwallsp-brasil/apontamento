@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071a30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Apontamento de produção · Lightwall</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+@font-face{font-family:Inter;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Inter;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format('woff2')}
+
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0f2238;-webkit-font-smoothing:antialiased;font-feature-settings:'tnum' 1,'cv11' 1}
+h1,h2{letter-spacing:-.015em}
+a{color:#1d5fa0}a:hover{color:#0f2742}
+.btn{font:600 15px Inter,system-ui,sans-serif;border:0;border-radius:12px;padding:0 16px;min-height:46px;cursor:pointer;background:linear-gradient(180deg,#2b7be0 0%,#1a5ca6 100%);color:#fff;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px rgba(26,92,166,.28);transition:filter .15s,box-shadow .15s}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{background:#c9d3df;box-shadow:none;cursor:not-allowed}
+.btn2:disabled{opacity:.45;cursor:not-allowed}
+.pan{background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0;overflow:hidden}
+.panh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;font-weight:700}
+.lg{display:flex;gap:8px;font-size:11px;font-weight:500;color:#4a5b70}
+.btn2{font:600 14px Inter,system-ui,sans-serif;border:1px solid #d3dbe6;border-radius:12px;padding:0 14px;min-height:44px;cursor:pointer;background:linear-gradient(180deg,#ffffff,#f7f9fc);color:#0f2238;box-shadow:0 1px 2px rgba(16,38,66,.06);transition:border-color .15s}
+.btn2:hover{border-color:#9fb4cc}
+.in{font:500 14px Inter,system-ui,sans-serif;border:1px solid #d3dbe6;border-radius:10px;padding:0 10px;height:40px;width:100%;box-sizing:border-box;background:#fbfcfe;color:#0f2238;transition:border-color .15s,box-shadow .15s}
+.in:focus{outline:none;border-color:#2b7be0;box-shadow:0 0 0 3px rgba(43,123,224,.18);background:#fff}
+.in:disabled{background:#eef1f4;color:#7b8796}
+.lb{font:600 12px Inter,system-ui,sans-serif;color:#566a82;letter-spacing:.02em;display:flex;flex-direction:column;gap:4px}
+.cell{font:600 13px Inter,system-ui,sans-serif;flex:1 1 0;min-width:0;height:48px;border-radius:8px;box-shadow:0 1px 1px rgba(16,38,66,.05);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;line-height:1.1;box-sizing:border-box;}
+.chipb{font:500 12px Inter,system-ui,sans-serif;border-radius:8px;padding:6px 9px;cursor:pointer;color:#13263f;text-align:left}
+.th{padding:10px 12px;text-align:left;font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#566a82}
+.td{padding:9px 12px}
+
+html,body{height:100%;background:#0b223d;overflow:hidden}
+#stage{position:fixed;left:0;top:0;width:1280px;height:800px;transform-origin:0 0}
+</style>
+</head>
+<body>
+<div id="stage"><div id="app"></div></div>
+<template id="tpl">
+<div style="width:1280px;height:800px;display:flex;flex-direction:column;background:#f3f6fa;position:relative;overflow:hidden">
+  <div style="height:56px;background:linear-gradient(90deg,#071a30 0%,#0e2a4c 55%,#15406f 100%);box-shadow:0 2px 14px rgba(7,26,48,.28);position:relative;z-index:3;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0">
+    <div style="display:flex;align-items:center;gap:16px">
+      <img src="logo.png" alt="Lightwall" style="height:40px;width:auto">
+      <span style="font-size:14px;color:#c7d4e5;border-left:1px solid #3d5a7c;padding-left:16px">{{areaLabel}}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px;font-size:13px;color:#dbe4ef">
+      <span>Rio Claro · {{clock}} · Turno {{turnoNow}}</span>
+      <sc-if value="{{logged}}" hint-placeholder-val="{{true}}"><span style="border:1px solid #5b7697;border-radius:999px;padding:4px 12px">{{userLabel}}</span><button onClick="{{logout}}" style="background:transparent;border:1px solid #5b7697;color:#fff;border-radius:999px;padding:4px 12px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer">Sair</button></sc-if>
+      <sc-if value="{{hasSaveErr}}" hint-placeholder-val="{{false}}"><span style="{{syncSt}}">{{saveErr}}</span></sc-if>
+    </div>
+  </div>
+  <sc-if value="{{isProd}}" hint-placeholder-val="{{true}}">
+  <div style="flex:1;display:flex;min-height:0">
+    <nav style="width:176px;background:linear-gradient(180deg,#ffffff,#f8fafd);border-right:1px solid #e6ebf1;box-shadow:2px 0 12px rgba(16,38,66,.04);padding:16px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0" aria-label="Menu">
+      <button class="btn" style="min-height:46px;margin-bottom:10px;font-size:15px" onClick="{{novaBatNav}}">+ Nova bateria</button>
+      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">ETAPAS</span>
+      <sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+        <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
+      </sc-for>
+      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">CONSULTA</span>
+      <sc-for list="{{nav2}}" as="n" hint-placeholder-count="2">
+        <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
+      </sc-for>
+    </nav>
+
+    <sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
+      <main style="flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:14px;overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+          <div>
+            <h1 style="margin:0;font-size:23px">{{listH1}}</h1>
+            <lw-p style="margin:4px 0 0;color:#4a5b70;font-size:14px">{{listP}}</lw-p>
+          </div>
+          <sc-if value="{{isExport}}" hint-placeholder-val="{{false}}">
+            <button class="btn" onClick="{{exportar}}" disabled="{{noExport}}" style="flex-shrink:0">Exportar {{exportCount}} concluída(s)</button>
+          </sc-if>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
+          <label class="lb" style="width:170px">Data<lw-select class="in" value="{{f.data}}" onChange="{{setFData}}"><lw-option value="">Todas</lw-option><sc-for list="{{dateOpts}}" as="o" hint-placeholder-count="2"><lw-option value="{{o}}">{{o}}</lw-option></sc-for></lw-select></label>
+          <label class="lb" style="width:130px">Turno<lw-select class="in" value="{{f.turno}}" onChange="{{setFTurno}}"><lw-option value="">Todos</lw-option><lw-option value="1">Turno 1</lw-option><lw-option value="2">Turno 2</lw-option></lw-select></label>
+          <sc-if value="{{isExport}}" hint-placeholder-val="{{false}}">
+            <label class="lb" style="width:190px">Status<lw-select class="in" value="{{f.status}}" onChange="{{setFStatus}}"><lw-option value="">Todos</lw-option><lw-option>Em montagem</lw-option><lw-option>Pronta p/ injeção</lw-option><lw-option>Em injeção</lw-option><lw-option>Em cura</lw-option><lw-option>Em inspeção V/D</lw-option><lw-option>Aguardando final</lw-option><lw-option>Concluída</lw-option><lw-option>Exportada</lw-option></lw-select></label>
+          </sc-if>
+          <sc-if value="{{isTracos}}" hint-placeholder-val="{{false}}">
+            <label class="lb" style="width:160px">Bateria<lw-select class="in" value="{{f.bat}}" onChange="{{setFBat}}"><lw-option value="">Todas</lw-option><sc-for list="{{batOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+            <label class="lb" style="width:190px">Situação<lw-select class="in" value="{{f.sit}}" onChange="{{setFSit}}"><lw-option value="">Todas</lw-option><lw-option value="fora">Fora da faixa</lw-option><lw-option value="ok">Dentro da faixa</lw-option><lw-option value="multi">Usado em 2+ baterias</lw-option></lw-select></label>
+          </sc-if>
+          <button class="btn2" onClick="{{clearF}}">Limpar filtros</button>
+          <span style="font-size:13px;color:#4a5b70;margin-left:auto">{{listCount}}</span>
+        </div>
+        <sc-if value="{{isExport}}" hint-placeholder-val="{{false}}">
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden">
+            <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Data</lw-th><lw-th class="th">Turno</lw-th><lw-th class="th">Bateria</lw-th><lw-th class="th">Tipo</lw-th><lw-th class="th">Status</lw-th><lw-th class="th" style="text-align:right">Aprov. / Prod.</lw-th><lw-th class="th" style="text-align:right">Linhas BAT/FAL/TRA</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
+              <lw-tbody>
+                <sc-for list="{{expRows}}" as="r" hint-placeholder-count="4">
+                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td">{{r.data}}</lw-td><lw-td class="td">{{r.turno}}</lw-td><lw-td class="td" style="font-weight:600">{{r.bat}}</lw-td><lw-td class="td">{{r.tipo}}</lw-td><lw-td class="td"><span style="{{r.chip}}">{{r.status}}</span></lw-td><lw-td class="td" style="text-align:right">{{r.aprov}}</lw-td><lw-td class="td" style="text-align:right">{{r.linhas}}</lw-td><lw-td style="padding:5px 12px;text-align:right"><button class="btn2" onClick="{{r.ficha}}">Ver ficha</button></lw-td></lw-tr>
+                </sc-for>
+              </lw-tbody>
+            </lw-table>
+          </div>
+        </sc-if>
+        <sc-if value="{{isTracos}}" hint-placeholder-val="{{false}}">
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden">
+            <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Data</lw-th><lw-th class="th">Turno</lw-th><lw-th class="th">Traço</lw-th><lw-th class="th">Hora</lw-th><lw-th class="th" style="text-align:right">Densidade</lw-th><lw-th class="th" style="text-align:right">Flow</lw-th><lw-th class="th" style="text-align:right">Cimento</lw-th><lw-th class="th">Baterias e berços</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
+              <lw-tbody>
+                <sc-for list="{{trRows}}" as="r" hint-placeholder-count="5">
+                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td">{{r.data}}</lw-td><lw-td class="td">{{r.turno}}</lw-td><lw-td class="td" style="font-weight:600">{{r.label}}</lw-td><lw-td class="td">{{r.hora}}</lw-td><lw-td class="td" style="{{r.densStyle}}">{{r.dens}}</lw-td><lw-td class="td" style="{{r.flowStyle}}">{{r.flow}}</lw-td><lw-td class="td" style="text-align:right">{{r.cim}}</lw-td><lw-td class="td" style="font-size:13px">{{r.where}}</lw-td><lw-td style="padding:5px 12px;text-align:right"><button class="btn2" onClick="{{r.open}}">Detalhes</button></lw-td></lw-tr>
+                </sc-for>
+              </lw-tbody>
+            </lw-table>
+          </div>
+        </sc-if>
+        <sc-if value="{{hasPager}}" hint-placeholder-val="{{false}}">
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:13px;color:#4a5b70">
+            <button class="btn2" style="min-height:38px" onClick="{{pgPrev}}" disabled="{{pgPrevDis}}">Anterior</button>
+            <span>Página {{pg}} de {{pgN}}</span>
+            <button class="btn2" style="min-height:38px" onClick="{{pgNext}}" disabled="{{pgNextDis}}">Próxima</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{listEmpty}}" hint-placeholder-val="{{false}}">
+          <span style="font-size:14px;color:#4a5b70">Nada encontrado com esses filtros.</span>
+        </sc-if>
+      </main>
+    </sc-if>
+
+    <sc-if value="{{isStep}}" hint-placeholder-val="{{true}}">
+      <main style="flex:1;display:flex;gap:12px;padding:14px;min-width:0">
+        <section style="flex:1;min-width:0;display:flex;flex-direction:column;gap:10px" aria-label="Bateria">
+          <div style="display:flex;gap:8px;align-items:center;overflow-x:auto;flex-shrink:0">
+            <span style="font-size:12px;font-weight:600;color:#4a5b70;white-space:nowrap">{{listTitle}}:</span>
+            <sc-for list="{{cards}}" as="c" hint-placeholder-count="3">
+              <button onClick="{{c.pick}}" style="{{c.style}}"><span style="font-weight:700">{{c.title}}</span><span style="{{c.chip}}">{{c.status}}</span></button>
+            </sc-for>
+            <sc-if value="{{noCards}}" hint-placeholder-val="{{false}}"><span style="font-size:13px;color:#5d6d80">nenhuma pendente</span></sc-if>
+          </div>
+          <div style="flex:1;min-height:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:14px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden">
+            <sc-if value="{{showMap}}" hint-placeholder-val="{{true}}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                <div><h1 style="margin:0;font-size:21px">{{curTitle}}</h1><span style="font-size:12.5px;color:#4a5b70">{{curSub}}</span></div>
+                <span style="{{curChip}}">{{curStatus}}</span>
+              </div>
+              <sc-if value="{{showEtqPick}}" hint-placeholder-val="{{false}}">
+                <div style="display:flex;gap:8px;align-items:center"><span style="font-size:13px;font-weight:700;white-space:nowrap">Etiquetas do palete:</span><sc-for list="{{etqBtns}}" as="eb" hint-placeholder-count="4"><button class="btn2" style="{{eb.style}}" onClick="{{eb.pick}}" disabled="{{eb.dis}}">{{eb.label}}</button></sc-for></div>
+              </sc-if>
+              <div style="border:3px solid #33475e;border-radius:12px;padding:10px;background:#f7f9fb;display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#33475e;letter-spacing:1px"><span>BATERIA {{curNum}} · CONJUNTO {{curConj}}</span><span style="font-weight:500;letter-spacing:0">{{mapHint}}</span></div>
+                <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+                  <sc-for list="{{pals}}" as="pl" hint-placeholder-count="4">
+                    <div style="display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid #c9d2de;border-radius:8px;padding:7px">
+                      <div style="display:flex;align-items:center;gap:4px;min-width:0;min-height:22px"><span style="font-size:12px;font-weight:700;white-space:nowrap">{{pl.label}}</span><span style="{{pl.kindStyle}}">{{pl.kind}}</span><sc-if value="{{pl.ro}}" hint-placeholder-val="{{true}}"><span style="font-weight:500;color:#4a5b70;font-size:11px;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{pl.sku}}</span></sc-if><sc-if value="{{pl.edit}}" hint-placeholder-val="{{false}}"><lw-select class="in" style="flex:1;min-width:0;min-height:34px;height:34px;font-size:12px;padding:0 6px" value="{{pl.skuVal}}" onChange="{{pl.setSku}}" aria-label="{{pl.skuAria}}"><lw-option value="">Selecione o SKU…</lw-option><sc-for list="{{pl.opts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></sc-if></div>
+                      <div style="display:flex;gap:3px">
+                        <sc-for list="{{pl.cells}}" as="c" hint-placeholder-count="10">
+                          <button class="cell" style="{{c.style}}" onClick="{{c.click}}" aria-label="{{c.aria}}"><span>{{c.num}}</span><span style="font-size:9.5px;font-weight:700">{{c.sub}}</span></button>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#4a5b70">
+                <sc-for list="{{legend}}" as="l" hint-placeholder-count="4"><span style="display:flex;align-items:center;gap:6px"><span style="{{l.dot}}"></span>{{l.label}}</span></sc-for>
+              </div>
+              <sc-if value="{{showTracos}}" hint-placeholder-val="{{true}}">
+                <div style="border-top:1px solid #e6eaef;padding-top:8px;display:flex;flex-direction:column;gap:6px">
+                  <span style="font-size:13px;font-weight:600">Traços nesta bateria ({{tracoCount}}) · toque para ver detalhes</span>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    <sc-for list="{{tracoChips}}" as="t" hint-placeholder-count="3"><button class="chipb" style="{{t.style}}" onClick="{{t.open}}">{{t.label}} · {{t.range}} · {{t.dens}}</button></sc-for>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-if>
+            <sc-if value="{{showForm}}" hint-placeholder-val="{{false}}">
+              <div><h1 style="margin:0;font-size:21px">Novo traço {{nextTraco}} · dados</h1><span style="font-size:12.5px;color:#4a5b70">{{reuseNote}}</span></div>
+              <div style="display:flex;gap:18px;min-height:0">
+                <div style="flex:1;display:flex;flex-direction:column;gap:8px;min-width:0">
+                  <span style="font-size:13px;font-weight:700">Medições e parâmetros</span>
+                  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+                    <label class="lb">Densidade (kg/m³)<input class="in" inputmode="decimal" value="{{draft.dens}}" onChange="{{setDens}}" style="{{densStyle}}"></label>
+                    <label class="lb">Flow (cm)<input class="in" inputmode="decimal" value="{{draft.flow}}" onChange="{{setFlow}}" style="{{flowStyle}}"></label>
+                    <label class="lb">Densidade EPS<input class="in" value="{{draft.densEps}}" onChange="{{setDensEps}}"></label>
+                    <label class="lb">Tempo batida (min)<input class="in" value="{{draft.tempo}}" onChange="{{setTempo}}"></label>
+                    <label class="lb">Fornecedor EPS<lw-select class="in" value="{{draft.fornEps}}" onChange="{{setFornEps}}"><lw-option value="">—</lw-option><lw-option>New Pop</lw-option><lw-option>King</lw-option></lw-select></label>
+                    <label class="lb">Fornecedor cimento<lw-select class="in" value="{{draft.fornCim}}" onChange="{{setFornCim}}"><lw-option value="">—</lw-option><lw-option>CSN</lw-option><lw-option>Nacional</lw-option><lw-option>Votorantim</lw-option><lw-option>Inter</lw-option></lw-select></label>
+                    <label class="lb">EPS expansão<lw-select class="in" value="{{draft.expEps}}" onChange="{{setExpEps}}"><lw-option value="">—</lw-option><lw-option>1ª expansão</lw-option><lw-option>2ª expansão</lw-option></lw-select></label>
+                    <label class="lb">T. água °C<input class="in" value="{{draft.tAgua}}" onChange="{{setTAgua}}"></label>
+                    <label class="lb">T. traço °C<input class="in" value="{{draft.tTraco}}" onChange="{{setTTraco}}"></label>
+                    <label class="lb">T. misturador °C<input class="in" value="{{draft.tMist}}" onChange="{{setTMist}}"></label>
+                  </div>
+                  <sc-if value="{{rangeAlert}}" hint-placeholder-val="{{false}}">
+                    <span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:8px;font-size:12px">{{rangeMsg}}</span>
+                  </sc-if>
+                </div>
+                <div style="width:270px;flex-shrink:0;display:flex;flex-direction:column;gap:8px">
+                  <span style="font-size:13px;font-weight:700">Insumos utilizados</span>
+                  <div style="display:flex;gap:6px;font-size:11px;font-weight:700;color:#4a5b70"><span style="flex:1">Insumo</span><span style="width:78px">Quantidade</span><span style="width:64px">Ajuste</span></div>
+                  <sc-for list="{{insRows}}" as="ir" hint-placeholder-count="6">
+                    <div style="display:flex;gap:6px;align-items:center">
+                      <span style="flex:1;font-size:13px;font-weight:600;min-width:0">{{ir.label}} <span style="font-weight:400;color:#4a5b70">({{ir.u}})</span></span>
+                      <input class="in" style="width:78px" inputmode="decimal" value="{{ir.q}}" onChange="{{ir.setQ}}" aria-label="{{ir.aq}}">
+                      <input class="in" style="width:64px" inputmode="decimal" value="{{ir.a}}" onChange="{{ir.setA}}" aria-label="{{ir.aa}}">
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:auto">
+                <button class="btn" onClick="{{toBercos}}" disabled="{{cantNext}}">Próximo: selecionar os berços</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{showDimC}}" hint-placeholder-val="{{false}}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                <div><h1 style="margin:0;font-size:21px">{{curTitle}} · dimensional</h1><span style="font-size:12.5px;color:#4a5b70">Medidas em mm, um palete por linha. Só os paletes injetados ficam liberados.</span></div>
+                <span style="{{curChip}}">{{curStatus}}</span>
+              </div>
+              <div style="display:grid;grid-template-columns:96px repeat(5,minmax(0,1fr)) 116px;gap:8px;align-items:end;font-size:12px;font-weight:700;color:#33475e">
+                <span>Palete</span>
+                <sc-for list="{{dimHead}}" as="dh" hint-placeholder-count="5"><span>{{dh.l}}<br><span style="font-weight:500;color:#4a5b70">{{dh.spec}}</span></span></sc-for>
+                <span></span>
+              </div>
+              <sc-for list="{{dimRows}}" as="dr" hint-placeholder-count="4">
+                <div style="{{dr.rowStyle}}">
+                  <span style="display:flex;flex-direction:column;font-size:14px;font-weight:700">{{dr.label}}<span style="font-size:11.5px;font-weight:500;color:#4a5b70">{{dr.note}}</span></span>
+                  <sc-for list="{{dr.fields}}" as="df" hint-placeholder-count="5">
+                    <input class="in" style="{{df.style}}" inputmode="decimal" value="{{df.val}}" onChange="{{df.set}}" disabled="{{df.dis}}" aria-label="{{df.aria}}">
+                  </sc-for>
+                  <button class="btn2" style="min-height:44px;padding:0 8px;font-size:12.5px" onClick="{{dr.copy}}" disabled="{{dr.noCopy}}">{{dr.copyLabel}}</button>
+                </div>
+              </sc-for>
+              <sc-if value="{{dimAlert}}" hint-placeholder-val="{{false}}"><span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:8px;font-size:12px">{{dimAlertTxt}}</span></sc-if>
+            </sc-if>
+            <sc-if value="{{noCur}}" hint-placeholder-val="{{false}}">
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#4a5b70;text-align:center">
+                <span style="font-size:17px;font-weight:600;color:#13263f">{{emptyTitle}}</span>
+                <span style="font-size:14px;max-width:360px">{{emptyText}}</span>
+              </div>
+            </sc-if>
+          </div>
+        </section>
+
+        <aside style="width:330px;flex-shrink:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden;box-sizing:border-box">
+          <sc-if value="{{pNova}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Nova bateria</h2>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <label class="lb">Bateria<lw-select class="in" value="{{nb.num}}" onChange="{{setNbNum}}"><sc-for list="{{freeNums}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+              <label class="lb">Conjunto de berços<lw-select class="in" value="{{nb.conj}}" onChange="{{setNbConj}}"><sc-for list="{{letters}}" as="o" hint-placeholder-count="3"><lw-option value="{{o}}">{{o}}</lw-option></sc-for></lw-select></label>
+            </div>
+            <span class="lb">Modelo da bateria</span>
+            <div style="display:flex;background:#f2f5f9;border-radius:10px;padding:3px;gap:2px">
+              <sc-for list="{{modBtns}}" as="mb" hint-placeholder-count="3"><button onClick="{{mb.pick}}" style="{{mb.style}}">{{mb.label}}</button></sc-for>
+            </div>
+            <label class="lb">Espessura do painel<lw-select class="in" value="{{nb.esp}}" onChange="{{setNbEsp}}"><lw-option>90 mm</lw-option><lw-option>75 mm</lw-option><lw-option>95 mm</lw-option><lw-option>120 mm</lw-option></lw-select></label>
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+              <label class="lb">Esp. da placa<lw-select class="in" value="{{nbPlaca}}" onChange="{{setNbPlaca}}" disabled="{{isSP}}"><lw-option>N/A</lw-option><lw-option>5 mm</lw-option><lw-option>6 mm</lw-option><lw-option>7 mm</lw-option><lw-option>8 mm</lw-option></lw-select></label>
+              <label class="lb">Fornecedor da placa<input class="in" value="{{nbForn}}" onChange="{{setNbForn}}" disabled="{{isSP}}" placeholder="Nome do fornecedor"></label>
+            </div>
+<span style="font-size:12px;color:#4a5b70">{{nbHint}}</span>
+            <button class="btn" onClick="{{criar}}" disabled="{{cantCriar}}">Criar bateria</button>
+          </sc-if>
+
+          <sc-if value="{{pMont}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Conferência da montagem</h2>
+            <label class="lb">Conjunto de berços utilizado<lw-select class="in" value="{{curConj}}" onChange="{{setCurConj}}"><sc-for list="{{letters}}" as="o" hint-placeholder-count="3"><lw-option value="{{o}}">{{o}}</lw-option></sc-for></lw-select></label>
+            <span style="font-size:12.5px;color:#4a5b70">Confira o SKU de cada palete no desenho da bateria.</span>
+            <span style="font-size:14px">Toque num berço para marcar como <b>não montado</b> e informar o motivo (qualidade ou manutenção).</span>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.mont}}</span><br><span style="font-size:12px;color:#4a5b70">montados</span></div>
+              <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.naoMont}}</span><br><span style="font-size:12px;color:#4a5b70">não montados · {{cnt.nmQ}} falha mont. · {{cnt.nmM}} manut.</span></div>
+            </div>
+            <label class="lb">Observação<input class="in" placeholder="Ex.: teste de cimento"></label>
+            <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" style="width:20px;height:20px"> Bateria de teste</label>
+            <button class="btn" onClick="{{finishMont}}" disabled="{{cantFinishMont}}">Finalizar montagem</button>
+            <button class="btn2" style="color:#a12b2b;border-color:#e3b4b4" onClick="{{askDelCur}}">{{delBtnLbl}}</button>
+          </sc-if>
+
+          <sc-if value="{{pInjIdle}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Enchimento</h2>
+            <div style="display:flex;gap:8px">
+              <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.comTraco}}</span><br><span style="font-size:12px;color:#4a5b70">com traço</span></div>
+              <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.semTraco}}</span><br><span style="font-size:12px;color:#4a5b70">sem traço</span></div>
+            </div>
+            <button class="btn" onClick="{{novoTraco}}">+ Novo traço</button>
+            <button class="btn2" onClick="{{usarAnterior}}">Usar traço anterior (outra bateria)</button>
+            <button class="btn2" onClick="{{finishEnch}}" disabled="{{cantFinishEnch}}">Finalizar enchimento</button>
+            <span style="font-size:12px;color:#4a5b70">{{enchHint}}</span>
+          </sc-if>
+
+          <sc-if value="{{pInjNew}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Novo traço {{nextTraco}}</h2>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <sc-for list="{{steps}}" as="st" hint-placeholder-count="2"><span style="{{st.style}}">{{st.label}}</span></sc-for>
+            </div>
+            <sc-if value="{{onBercos}}" hint-placeholder-val="{{false}}">
+              <div style="background:#f2f4f7;border-radius:8px;padding:10px;font-size:13px">{{draftSum}}</div>
+              <button class="btn2" onClick="{{toDados}}">Voltar e editar os dados</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+                <span><b>{{selCount}}</b> berço(s)</span>
+                <button class="btn2" style="min-height:36px;font-size:13px" onClick="{{selEmpty}}">Selecionar sem traço</button>
+              </div>
+              <button class="btn" onClick="{{confirmTraco}}" disabled="{{cantConfirm}}">Confirmar traço e aplicação</button>
+            </sc-if>
+            <sc-if value="{{onDados}}" hint-placeholder-val="{{true}}"><span style="font-size:13px;color:#4a5b70">Preencha medições, parâmetros e insumos ao lado. Depois toque em “Próximo” para marcar os berços.</span></sc-if>
+            <button class="btn2" onClick="{{cancelDraft}}">Cancelar</button>
+          </sc-if>
+
+          <sc-if value="{{pInjReuse}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Usar traço anterior</h2>
+            <span style="font-size:13px;color:#4a5b70">Para quando a mesma batelada enche mais de uma bateria. Os parâmetros do traço não mudam.</span>
+            <label class="lb">Traço<lw-select class="in" value="{{draft.tid}}" onChange="{{setTid}}"><lw-option value="">Selecione…</lw-option><sc-for list="{{tracoOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+            <sc-if value="{{hasReuseInfo}}" hint-placeholder-val="{{false}}">
+              <div style="background:#f2f4f7;border-radius:8px;padding:10px;font-size:12.5px;display:flex;flex-direction:column;gap:4px"><span>{{reuseInfo}}</span><span style="color:#4a5b70">Já aplicado em: {{reuseWhere}}</span></div>
+            </sc-if>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+              <span><b>{{selCount}}</b> berço(s)</span>
+              <button class="btn2" style="min-height:36px;font-size:13px" onClick="{{selEmpty}}">Selecionar sem traço</button>
+            </div>
+            <button class="btn" onClick="{{confirmReuse}}" disabled="{{cantReuse}}">Aplicar nesta bateria</button>
+            <button class="btn2" onClick="{{cancelDraft}}">Cancelar</button>
+          </sc-if>
+
+          <sc-if value="{{pCura}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Desmolde</h2>
+            <span style="font-size:14px">Fim do enchimento: <b>{{curFim}}</b> · cura mínima de 8 h.</span>
+            <label class="lb">Temperatura da bateria antes de desplacar (°C)<input class="in" inputmode="decimal" value="{{tempIn}}" onChange="{{setTemp}}" style="{{tempStyle}}"></label>
+            <sc-if value="{{tempAlert}}" hint-placeholder-val="{{false}}"><span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:8px;font-size:12px">Acima de 65 °C. Confirme antes de desmoldar.</span></sc-if>
+            <button class="btn" onClick="{{desmolde}}" disabled="{{noTemp}}">Registrar desmolde</button>
+          </sc-if>
+
+          <sc-if value="{{pVd}}" hint-placeholder-val="{{false}}">
+            <div style="display:flex;background:#f2f5f9;border-radius:10px;padding:3px">
+              <button onClick="{{tabVisual}}" style="{{tabVisStyle}}">Visual</button>
+              <button onClick="{{tabDim}}" style="{{tabDimStyle}}">Dimens. {{dimDone}}/{{dimReq}}</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{pFinal}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Inspeção final</h2>
+            <span style="font-size:13px;color:#4a5b70">Toque num painel para alterar o status antes de concluir.</span>
+          </sc-if>
+
+          <sc-if value="{{showCounts}}" hint-placeholder-val="{{false}}">
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center">
+              <div style="background:#dff3e7;border-radius:8px;padding:6px 2px"><span style="font-size:18px;font-weight:700">{{cnt.ok}}</span><br><span style="font-size:10.5px">aprovados</span></div>
+              <div style="background:#fbe0e0;border-radius:8px;padding:6px 2px"><span style="font-size:18px;font-weight:700">{{cnt.ref}}</span><br><span style="font-size:10.5px">refugo</span></div>
+              <div style="background:#fdf0c2;border-radius:8px;padding:6px 2px"><span style="font-size:18px;font-weight:700">{{cnt.ret}}</span><br><span style="font-size:10.5px">retrabalho</span></div>
+              <div style="background:#dbe8fb;border-radius:8px;padding:6px 2px"><span style="font-size:18px;font-weight:700">{{cnt.uso}}</span><br><span style="font-size:10.5px">uso estado</span></div>
+            </div>
+            <span style="font-size:12px;color:#4a5b70">{{cnt.pend}} pendente(s)</span>
+          </sc-if>
+
+          <sc-if value="{{showEditor}}" hint-placeholder-val="{{false}}">
+            <div style="border:1px solid #e6ebf1;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <span style="font-weight:700;font-size:16px">Painel {{focusLabel}}</span>
+                <button class="chipb" style="{{focusTrStyle}}" onClick="{{openFocusTraco}}">{{focusTrShort}}</button>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button class="btn2" style="{{okBtn}}" onClick="{{setOk}}">Aprovado</button>
+                <button class="btn2" style="{{repBtn}}" onClick="{{setRep}}">Reprovado</button>
+              </div>
+              <sc-if value="{{focusRep}}" hint-placeholder-val="{{false}}">
+                <label class="lb">Defeito (1 por painel)<lw-select class="in" value="{{focus.def}}" onChange="{{setDef}}"><lw-option value="">Selecione…</lw-option><sc-for list="{{defs}}" as="d" hint-placeholder-count="3"><lw-option value="{{d}}">{{d}}</lw-option></sc-for></lw-select></label>
+                <span class="lb">Disposição</span>
+                <div style="display:flex;gap:6px"><sc-for list="{{dispBtns}}" as="db" hint-placeholder-count="3"><button class="btn2" style="{{db.style}}" onClick="{{db.pick}}">{{db.label}}</button></sc-for></div>
+              </sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{showPickHint}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;color:#4a5b70">Toque num painel do mapa para lançar o resultado.</span></sc-if>
+
+          <sc-if value="{{showDim}}" hint-placeholder-val="{{false}}">
+            <div style="background:#f2f4f7;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px"><span style="font-size:22px;font-weight:700">{{dimDone}} / {{dimReq}}</span><span style="font-size:12px;color:#4a5b70">cotas lançadas nos paletes injetados</span></div>
+            <span style="font-size:12.5px;color:#4a5b70">Lance as medidas na tabela. Use “Replicar de cima” para copiar as medidas do palete anterior.</span>
+          </sc-if>
+
+          <sc-if value="{{pEtq}}" hint-placeholder-val="{{false}}">
+            <h2 style="margin:0;font-size:17px">Etiquetas · {{etq.pal}}</h2>
+            <div style="display:flex;gap:10px;align-items:center;border:1px solid #e6ebf1;border-radius:10px;padding:8px">
+              <img src="{{etq.qr}}" alt="{{etq.alt}}" style="width:76px;height:76px;flex-shrink:0;image-rendering:pixelated">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:11px;font-weight:700;color:#4a5b70">LOTE DO PALETE</span><span style="font:700 13px ui-monospace,Menlo,Consolas,monospace;word-break:break-all">{{etq.code}}</span><span style="font-size:11px;color:#4a5b70">{{etq.sku}}</span></div>
+            </div>
+            <span style="font-size:13px;font-weight:700">Etiquetas dos berços ({{etq.n}})</span>
+            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px">
+              <sc-for list="{{etq.items}}" as="eti" hint-placeholder-count="5">
+                <div style="display:flex;gap:8px;align-items:center;border:1px solid #e6eaef;border-radius:8px;padding:6px">
+                  <img src="{{eti.qr}}" alt="{{eti.alt}}" style="width:54px;height:54px;flex-shrink:0;image-rendering:pixelated">
+                  <div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font:700 12px ui-monospace,Menlo,Consolas,monospace;word-break:break-all">{{eti.code}}</span><span style="{{eti.chip}}">{{eti.res}}</span></div>
+                </div>
+              </sc-for>
+            </div>
+            <button class="btn2" onClick="{{printEtq}}">Imprimir etiquetas deste palete</button>
+            <button class="btn" onClick="{{seguir}}">Seguir para a próxima bateria</button>
+          </sc-if>
+
+          <sc-if value="{{pVd}}" hint-placeholder-val="{{false}}">
+            <sc-if value="{{showApprove}}" hint-placeholder-val="{{true}}"><button class="btn2" onClick="{{approveRest}}">Aprovar todos os pendentes</button></sc-if>
+            <button class="btn" onClick="{{finishVd}}" disabled="{{cantFinishVd}}">Finalizar inspeção V/D</button>
+            <span style="font-size:12px;color:#4a5b70">{{vdHint}}</span>
+          </sc-if>
+          <sc-if value="{{pFinal}}" hint-placeholder-val="{{false}}">
+            <span style="font-size:12px;color:#4a5b70">Alertas: {{alertTxt}}</span>
+            <button class="btn" onClick="{{concluir}}" disabled="{{cantConcluir}}">Concluir bateria</button>
+          </sc-if>
+        </aside>
+      </main>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{isGate}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(1100px 520px at 50% -8%,#ffffff 0%,#eef3f9 48%,#dde6f1 100%)">
+      <div style="width:480px;background:#fff;border:1px solid #e6ebf1;border-radius:22px;padding:32px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgba(16,38,66,.16);text-align:center;align-items:stretch">
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.18em;color:#2b7be0">LIGHTWALL · FÁBRICA RIO CLARO</span><h1 style="margin:0;font-size:24px">Apontamento de produção</h1></div>
+        <sc-if value="{{gWait}}" hint-placeholder-val="{{true}}"><span style="font-size:15px;color:#4a5b70">{{gMsg}}</span></sc-if>
+        <sc-if value="{{gSignin}}" hint-placeholder-val="{{false}}">
+          <span style="font-size:14px;color:#4a5b70">Entre com a sua conta Microsoft da Lightwall. Cada apontamento fica registrado com o seu nome.</span>
+          <button class="btn" style="min-height:52px;font-size:16px" onClick="{{entrarMs}}">Entrar com a conta Microsoft</button>
+        </sc-if>
+        <sc-if value="{{gNo}}" hint-placeholder-val="{{false}}">
+          <span style="background:#fff4d6;border:1px solid #ecd28f;color:#6b4a00;border-radius:10px;padding:12px;font-size:14px">A conta <b>{{gConta}}</b> não está liberada neste app. Peça para um administrador cadastrar o seu e-mail em Admin › Usuários.</span>
+          <button class="btn" onClick="{{recarregar}}">Já fui cadastrado, tentar de novo</button>
+          <button class="btn2" onClick="{{trocarConta}}">Entrar com outra conta</button>
+        </sc-if>
+        <sc-if value="{{gErr}}" hint-placeholder-val="{{false}}">
+          <span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:10px;padding:12px;font-size:13.5px;text-align:left">Não foi possível abrir os dados: {{gErrTxt}}</span>
+          <button class="btn" onClick="{{recarregar}}">Tentar de novo</button>
+          <button class="btn2" onClick="{{trocarConta}}">Entrar com outra conta</button>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isHome}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(1100px 520px at 50% -8%,#ffffff 0%,#eef3f9 48%,#dde6f1 100%)">
+      <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px"><span style="font-size:12px;font-weight:700;letter-spacing:.18em;color:#2b7be0">LIGHTWALL · FÁBRICA SP · RIO CLARO</span><h1 style="margin:0;font-size:36px;letter-spacing:-.025em">Apontamento de produção</h1><lw-p style="margin:0;color:#566a82;font-size:16px">Escolha como quer entrar</lw-p></div>
+      <div style="display:flex;gap:28px">
+        <button onClick="{{goProd}}" style="width:380px;height:300px;border:0;border-radius:24px;background:linear-gradient(150deg,#2b7be0 0%,#1a5ca6 45%,#0e335f 100%);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(14,51,95,.32)">
+          <svg width="84" height="84" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M5 42V22l10 6v-6l10 6v-6l10 6V8h8v34z"/><path d="M11 42v-6h6v6M23 42v-6h6v6"/></svg>
+          Produção
+          <span style="font-size:15px;font-weight:500;color:#d8e6f5;max-width:300px">Montagem, injeção, inspeção V/D, inspeção final e etiquetas</span>
+        </button>
+        <button onClick="{{goAdmin}}" style="width:380px;height:300px;border:1px solid #d6e0ec;border-radius:24px;background:linear-gradient(180deg,#ffffff,#f6f9fd);color:#0f2238;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 18px 40px rgba(16,38,66,.12)">
+          <svg width="84" height="84" viewBox="0 0 48 48" fill="none" stroke="#1d5fa0" stroke-width="2.6" stroke-linecap="round"><path d="M8 40V26M18 40V16M28 40V22M38 40V10"/><path d="M4 42h40"/></svg>
+          Admin
+          <span style="font-size:15px;font-weight:500;color:#4a5b70;max-width:300px">Indicadores de produção e qualidade, usuários e registro de atividades</span>
+        </button>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;font-size:14px;color:#4a5b70"><span>Conectado como <b>{{meNome}}</b> ({{meEmail}})</span><button class="btn2" style="min-height:34px;font-size:13px;padding:0 12px" onClick="{{trocarConta}}">Trocar de conta</button></div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isLogin}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;align-items:center;justify-content:center;background:radial-gradient(1100px 520px at 50% -8%,#ffffff 0%,#eef3f9 48%,#dde6f1 100%)">
+      <div style="width:420px;background:#fff;border:1px solid #e6ebf1;border-radius:22px;padding:30px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(16,38,66,.16)">
+        <div><h1 style="margin:0;font-size:22px">Entrar · {{loginArea}}</h1><span style="font-size:13px;color:#4a5b70">Cada apontamento fica registrado com o seu usuário.</span></div>
+        <label class="lb">Usuário<lw-select class="in" value="{{lg.user}}" onChange="{{setLgUser}}"><lw-option value="">Selecione…</lw-option><sc-for list="{{lgUsers}}" as="o" hint-placeholder-count="4"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+        <label class="lb">Senha<input class="in" type="password" value="{{lg.pass}}" onChange="{{setLgPass}}" placeholder="••••"></label>
+        <sc-if value="{{lgErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{lgErrTxt}}</span></sc-if>
+        <button class="btn" onClick="{{doLogin}}">Entrar</button>
+        <button class="btn2" onClick="{{goHome}}">Voltar</button>
+        <span style="font-size:12px;color:#5d6d80">No Admin, só usuários com perfil Administrador. Esqueceu a senha? Peça para um administrador redefinir.</span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isAdmin}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;min-height:0">
+    <nav style="width:200px;background:linear-gradient(180deg,#ffffff,#f8fafd);border-right:1px solid #e6ebf1;box-shadow:2px 0 12px rgba(16,38,66,.04);padding:16px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0" aria-label="Menu administrativo">
+      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">INDICADORES</span>
+      <sc-for list="{{admNav1}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">GESTÃO</span>
+      <sc-for list="{{admNav2}}" as="t" hint-placeholder-count="2"><button onClick="{{t.go}}" style="{{t.style}}">{{t.label}}</button></sc-for>
+    </nav>
+    <div style="flex:1;min-width:0;display:flex;flex-direction:column;min-height:0">
+
+      <sc-if value="{{isPainel}}" hint-placeholder-val="{{true}}">
+        <main style="flex:1;min-height:0;overflow-y:auto;padding:18px 22px 28px;display:flex;flex-direction:column;gap:16px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
+            <div style="display:flex;flex-direction:column;gap:2px"><h1 style="margin:0;font-size:22px">{{pgTitle}}</h1><span style="font-size:13px;color:#4a5b70">{{pgSub}}</span></div>
+            <span style="font-size:13px;color:#4a5b70">{{pgScope}}</span>
+          </div>
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 14px">
+              <sc-for list="{{slicers}}" as="f" hint-placeholder-count="11">
+                <label class="lb">{{f.label}}<lw-select class="in" value="{{f.val}}" onChange="{{f.set}}" disabled="{{f.dis}}" style="{{f.st}}"><sc-for list="{{f.opts}}" as="o" hint-placeholder-count="4"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+              </sc-for>
+              <div style="display:flex;align-items:flex-end"><button class="btn2" style="width:100%;min-height:40px" onClick="{{limparF}}" disabled="{{semFiltro}}">Limpar filtros ({{nFiltros}})</button></div>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;min-height:34px;border-top:1px solid #e6eaef;padding-top:10px;font-size:13px;color:#4a5b70">
+              <sc-if value="{{hasXf}}" hint-placeholder-val="{{false}}">
+                <span>Seleção no gráfico:</span>
+                <button onClick="{{clearXf}}" style="display:flex;align-items:center;gap:8px;background:#1d5fa0;color:#fff;border:0;border-radius:999px;padding:6px 14px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer">{{xfLabel}} <span aria-hidden="true">✕</span></button>
+                <span>Os outros gráficos mostram só essa seleção. Clique de novo no mesmo item ou no ✕ para tirar.</span>
+              </sc-if>
+              <sc-if value="{{noXf}}" hint-placeholder-val="{{true}}"><span>Dica: clique numa barra, linha da tabela ou célula do mapa para filtrar todos os outros gráficos, como no Power BI.</span></sc-if>
+            </div>
+          </div>
+          <sc-if value="{{isFin}}" hint-placeholder-val="{{false}}">
+            <div style="background:linear-gradient(180deg,#fffafa,#fdf1f1);border:1px solid #f0cfcf;border-radius:16px;padding:12px 16px;font-size:12.5px;color:#6b2a2a;display:flex;flex-direction:column;gap:4px">
+              <b style="font-size:13.5px;color:#7a1f1f">Como é calculado</b>
+              <span>Receita perdida = m² dos painéis refugados × preço da coluna Tabela da Tabela Unificada abr/2026 (sem desconto). Receita não realizada = berços não montados (falha de montagem ou manutenção) × m² do SKU do palete × preço de Tabela: é o que a bateria deixou de produzir, não perda de material. Retrabalho e uso no estado aparecem em m², sem valor, porque não temos o custo de produção nem o desconto praticado.</span>
+            </div>
+          </sc-if>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px">
+            <sc-for list="{{kpis}}" as="k" hint-placeholder-count="8">
+              <div style="{{k.st}}">
+                <span style="font-size:12.5px;color:#4a5b70;font-weight:600">{{k.label}}</span>
+                <span style="font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.02em">{{k.value}}</span>
+                <span style="font-size:12px;color:#4a5b70">{{k.sub}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px">
+            <sc-for list="{{charts}}" as="ch" hint-placeholder-count="6">
+              <section class="pan" style="{{ch.box}}" aria-label="{{ch.title}}">
+                <div class="panh"><span>{{ch.title}}</span><sc-if value="{{ch.hasModes}}" hint-placeholder-val="{{false}}"><span style="display:flex;gap:2px;background:#eef2f7;border-radius:10px;padding:3px"><sc-for list="{{ch.modes}}" as="m" hint-placeholder-count="2"><button onClick="{{m.click}}" style="{{m.st}}">{{m.label}}</button></sc-for></span></sc-if><span class="lg"><sc-for list="{{ch.legend}}" as="l" hint-placeholder-count="2"><span style="display:flex;align-items:center;gap:4px"><span style="{{l.dot}}"></span>{{l.label}}</span></sc-for></span></div>
+                <span style="font-size:12px;color:#4a5b70;margin-top:-2px">{{ch.sub}}</span>
+
+                <sc-if value="{{ch.isV}}" hint-placeholder-val="{{true}}">
+                  <div style="{{ch.plotSt}}">
+                    <sc-for list="{{ch.bars}}" as="b" hint-placeholder-count="6">
+                      <button onClick="{{b.click}}" title="{{b.tip}}" aria-label="{{b.tip}}" style="{{b.st}}">
+                        <span style="font-size:11px;font-weight:600;color:#13263f;white-space:nowrap">{{b.val}}</span>
+                        <div style="{{b.colSt}}"><sc-for list="{{b.segs}}" as="sg" hint-placeholder-count="2"><div style="{{sg}}"></div></sc-for></div>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <div style="{{ch.lblSt}}"><sc-for list="{{ch.bars}}" as="b" hint-placeholder-count="6"><span style="flex:1;min-width:0;text-align:center;font-size:11px;color:#4a5b70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{b.label}}</span></sc-for></div>
+                </sc-if>
+
+                <sc-if value="{{ch.isH}}" hint-placeholder-val="{{false}}">
+                  <div style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;gap:4px">
+                    <sc-for list="{{ch.rows}}" as="r" hint-placeholder-count="5">
+                      <button onClick="{{r.click}}" title="{{r.tip}}" aria-label="{{r.tip}}" style="{{r.st}}">
+                        <span style="{{ch.lwSt}}">{{r.label}}</span>
+                        <span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px"><span style="{{r.bar}}"></span><b>{{r.n}}</b><span style="color:#4a5b70;font-size:11.5px;white-space:nowrap">{{r.ext}}</span></span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ch.isQuad}}" hint-placeholder-val="{{false}}">
+                  <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px">
+                    <sc-for list="{{ch.quads}}" as="q" hint-placeholder-count="4">
+                      <button onClick="{{q.click}}" title="{{q.tip}}" aria-label="{{q.tip}}" style="{{q.st}}">
+                        <span style="font-size:12.5px;font-weight:700;color:#566a82;letter-spacing:.02em">{{q.label}}</span>
+                        <span style="font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.1">{{q.big}}</span>
+                        <span style="font-size:11.5px;color:#566a82">{{q.sub}}</span>
+                        <span style="display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:#33475e"><sc-for list="{{q.det}}" as="d" hint-placeholder-count="3"><span style="display:flex;align-items:center;gap:4px"><span style="{{d.dot}}"></span>{{d.label}}</span></sc-for></span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </sc-if>
+
+                <sc-if value="{{ch.isLine}}" hint-placeholder-val="{{false}}">
+                  <div style="flex:1;min-height:0;position:relative;margin:22px 8px 4px 44px">
+                    <sc-for list="{{ch.grid}}" as="g" hint-placeholder-count="3"><div style="{{g.st}}"><span style="position:absolute;left:-44px;top:-7px;width:38px;text-align:right">{{g.label}}</span></div></sc-for>
+                    <svg viewBox="0 0 1000 200" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible" aria-hidden="true">
+                      <polyline points="{{ch.avgPts}}" fill="none" stroke="#7b8796" stroke-width="2" stroke-dasharray="7 6" vector-effect="non-scaling-stroke"></polyline>
+                      <polyline points="{{ch.pts}}" fill="none" stroke="{{ch.color}}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></polyline>
+                    </svg>
+                    <sc-for list="{{ch.dots}}" as="d" hint-placeholder-count="7"><span style="{{d.lst}}">{{d.val}}</span><button onClick="{{d.click}}" title="{{d.tip}}" aria-label="{{d.tip}}" style="{{d.st}}"></button></sc-for>
+                  </div>
+                  <div style="position:relative;height:18px;margin:0 8px 0 44px"><sc-for list="{{ch.xl}}" as="x" hint-placeholder-count="7"><span style="{{x.st}}">{{x.label}}</span></sc-for></div>
+                </sc-if>
+
+                <sc-if value="{{ch.isHeat}}" hint-placeholder-val="{{false}}">
+                  <div style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px">
+                    <sc-for list="{{ch.heat}}" as="hr" hint-placeholder-count="4">
+                      <div style="border:1px solid #e1e7ef;border-radius:12px;background:#fafcfe;padding:8px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:0">
+                        <span style="font-size:12px;font-weight:700;color:#33475e">{{hr.label}}</span>
+                        <div style="display:flex;gap:3px"><sc-for list="{{ch.cols}}" as="hc" hint-placeholder-count="11"><span style="flex:1;min-width:0;text-align:center;font-size:10px;color:#566a82">{{hc}}</span></sc-for></div>
+                        <div style="display:flex;gap:3px"><sc-for list="{{hr.cells}}" as="hx" hint-placeholder-count="11"><button onClick="{{hx.click}}" style="{{hx.st}}" title="{{hx.tip}}" aria-label="{{hx.tip}}">{{hx.n}}</button></sc-for></div>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#4a5b70;margin-top:4px"><span>0</span><sc-for list="{{ch.leg}}" as="hl" hint-placeholder-count="5"><span style="{{hl}}"></span></sc-for><span>{{ch.max}}</span><span style="margin-left:10px">Mesma ordem da bateria: P1 e P3 em cima, P2 e P4 embaixo · números = berço</span></div>
+                </sc-if>
+
+                <sc-if value="{{ch.isTbl}}" hint-placeholder-val="{{false}}">
+                  <lw-table style="width:100%;border-collapse:collapse;font-size:13px">
+                    <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><sc-for list="{{ch.cols}}" as="c" hint-placeholder-count="6"><lw-th class="th" style="padding:9px 10px">{{c}}</lw-th></sc-for></lw-tr></lw-thead>
+                    <lw-tbody><sc-for list="{{ch.trs}}" as="r" hint-placeholder-count="8"><lw-tr onClick="{{r.click}}" style="{{r.st}}"><sc-for list="{{r.cells}}" as="c" hint-placeholder-count="6"><lw-td style="padding:8px 10px">{{c}}</lw-td></sc-for></lw-tr></sc-for></lw-tbody>
+                  </lw-table>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:#4a5b70;padding-top:4px">
+                    <span>{{ch.count}}</span>
+                    <span style="display:flex;align-items:center;gap:10px"><button class="btn2" style="min-height:38px" onClick="{{ch.prev}}" disabled="{{ch.prevDis}}">Anterior</button><span>Página {{ch.pg}} de {{ch.pgN}}</span><button class="btn2" style="min-height:38px" onClick="{{ch.next}}" disabled="{{ch.nextDis}}">Próxima</button></span>
+                  </div>
+                </sc-if>
+                <span style="font-size:11.5px;color:#4a5b70">{{ch.note}}</span>
+              </section>
+            </sc-for>
+          </div>
+        </main>
+      </sc-if>
+
+      <sc-if value="{{isUsuarios}}" hint-placeholder-val="{{false}}">
+        <div style="flex:1;min-height:0;padding:16px 18px;display:flex;gap:14px">
+          <div style="flex:1;min-width:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden;display:flex;flex-direction:column">
+            <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">Usuários</h2><span style="font-size:13px;color:#4a5b70">{{usrCount}}</span></div>
+            <lw-table style="width:100%;border-collapse:collapse;font-size:13.5px">
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Nome</lw-th><lw-th class="th">E-mail</lw-th><lw-th class="th">Perfil</lw-th><lw-th class="th">Último acesso</lw-th><lw-th class="th" style="text-align:right">Registros</lw-th><lw-th class="th">Situação</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
+              <lw-tbody>
+                <sc-for list="{{usrRows}}" as="u" hint-placeholder-count="5">
+                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{u.nome}}</lw-td><lw-td class="td">{{u.login}}</lw-td><lw-td class="td">{{u.perfil}}</lw-td><lw-td class="td">{{u.ultimo}}</lw-td><lw-td class="td" style="text-align:right">{{u.n}}</lw-td><lw-td class="td"><span style="{{u.chip}}">{{u.sit}}</span></lw-td><lw-td style="padding:5px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch"><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.toggle}}" disabled="{{u.self}}">{{u.togLabel}}</button></div></lw-td></lw-tr>
+                </sc-for>
+              </lw-tbody>
+            </lw-table>
+          </div>
+          <div style="width:290px;flex-shrink:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:16px;display:flex;flex-direction:column;gap:12px">
+            <h2 style="margin:0;font-size:18px">Novo usuário</h2>
+            <label class="lb">Nome completo<input class="in" value="{{nu.nome}}" onChange="{{setNuNome}}"></label>
+            <label class="lb">E-mail Microsoft<input class="in" value="{{nu.login}}" onChange="{{setNuLogin}}" placeholder="nome@lightwallbrasil.com"></label>
+            <label class="lb">Perfil<lw-select class="in" value="{{nu.perfil}}" onChange="{{setNuPerfil}}"><lw-option>Montagem</lw-option><lw-option>Injeção</lw-option><lw-option>Qualidade</lw-option><lw-option>Inspeção Final</lw-option><lw-option>Administrador</lw-option></lw-select></label>
+            <sc-if value="{{nuErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{nuErrTxt}}</span></sc-if>
+            <button class="btn" onClick="{{criarUsr}}">Criar usuário</button>
+            <span style="font-size:12px;color:#4a5b70">A pessoa entra com a própria conta Microsoft (sem senha do app). Para ela ver os dados, o e-mail também precisa ter acesso às listas no SharePoint. A criação e a desativação ficam no Registro de atividades.</span>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{semDados}}" hint-placeholder-val="{{false}}">
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:30px">
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px;max-width:520px;text-align:center;align-items:center"><h2 style="margin:0;font-size:20px">Ainda não há baterias neste aparelho</h2><span style="font-size:14px;color:#4a5b70">Os indicadores aparecem assim que a primeira bateria for criada na Produção, ou depois de importar o backup de outro aparelho em Dados e exportação.</span></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{isDados}}" hint-placeholder-val="{{false}}">
+        <div style="flex:1;min-height:0;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px">
+          <div><h1 style="margin:0;font-size:23px">Dados e exportação</h1><span style="font-size:14px;color:#4a5b70">Os dados ficam nas listas do SharePoint (site LWFABRICA-SAOPAULO) e aparecem em todos os aparelhos em segundos.</span></div>
+          <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Baterias</span><b style="font-size:26px">{{dd.nBat}}</b></div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Em andamento</span><b style="font-size:26px">{{dd.nAnd}}</b></div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Concluídas a exportar</span><b style="font-size:26px">{{dd.nPend}}</b></div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Já exportadas</span><b style="font-size:26px">{{dd.nExp}}</b></div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Traços</span><b style="font-size:26px">{{dd.nTra}}</b></div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Última sincronização</span><b style="font-size:26px">{{dd.size}}</b></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px">
+              <h2 style="margin:0;font-size:17px">Exportar para a BD_Operacional</h2>
+              <span style="font-size:13px;color:#4a5b70">Gera um Excel com as abas BATERIA, FALHAS e TRAÇO, com todas as colunas na mesma ordem da BD. Copie as linhas e cole no fim de cada tabela.</span>
+              <button class="btn" onClick="{{expPend}}" disabled="{{noPend}}">Exportar concluídas ({{dd.nPend}})</button>
+              <button class="btn2" onClick="{{expAll}}" disabled="{{noAll}}">Exportar tudo de novo (concluídas e já exportadas)</button>
+              <span style="font-size:12px;color:#5d6d80">“Exportar concluídas” marca as baterias como Exportada. As colunas que na BD são fórmula já vêm com o valor calculado.</span>
+            </div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px">
+              <h2 style="margin:0;font-size:17px">Cópia de segurança</h2>
+              <span style="font-size:13px;color:#4a5b70">Baixa um arquivo com todas as baterias, traços, usuários e o registro de atividades, como está agora no SharePoint.</span>
+              <button class="btn" onClick="{{backup}}">Baixar backup</button>
+              <span style="font-size:12px;color:#5d6d80">O SharePoint já guarda o histórico de versões de cada item. Este arquivo é uma cópia extra.</span>
+            </div>
+          </div>
+          <span style="font-size:12px;color:#5d6d80">Versão do app {{dd.ver}} · {{dd.nUsr}} usuário(s) cadastrados.</span>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isRegistro}}" hint-placeholder-val="{{false}}">
+        <div style="flex:1;min-height:0;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:10px;align-items:flex-end;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
+            <label class="lb" style="width:200px">Usuário<lw-select class="in" value="{{rf.u}}" onChange="{{setRfU}}"><lw-option value="">Todos</lw-option><sc-for list="{{lgUsers}}" as="o" hint-placeholder-count="4"><lw-option value="{{o.v}}">{{o.v}}</lw-option></sc-for></lw-select></label>
+            <label class="lb" style="width:170px">Data<lw-select class="in" value="{{rf.d}}" onChange="{{setRfD}}"><lw-option value="">Todas</lw-option><sc-for list="{{rgDates}}" as="o" hint-placeholder-count="3"><lw-option value="{{o}}">{{o}}</lw-option></sc-for></lw-select></label>
+            <label class="lb" style="width:190px">Tipo<lw-select class="in" value="{{rf.t}}" onChange="{{setRfT}}"><lw-option value="">Todos</lw-option><lw-option value="bat">Apontamentos de bateria</lw-option><lw-option value="tra">Traços</lw-option><lw-option value="acc">Acessos e usuários</lw-option></lw-select></label>
+            <span style="font-size:13px;color:#4a5b70;margin-left:auto">{{rgCount}}</span>
+          </div>
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden">
+            <lw-table style="width:100%;border-collapse:collapse;font-size:13.5px">
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Data</lw-th><lw-th class="th">Hora</lw-th><lw-th class="th">Usuário</lw-th><lw-th class="th">Onde</lw-th><lw-th class="th">O que foi feito</lw-th></lw-tr></lw-thead>
+              <lw-tbody><sc-for list="{{rgRows}}" as="r" hint-placeholder-count="8"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td">{{r.d}}</lw-td><lw-td class="td">{{r.h}}</lw-td><lw-td class="td" style="font-weight:600">{{r.u}}</lw-td><lw-td class="td">{{r.onde}}</lw-td><lw-td class="td">{{r.t}}</lw-td></lw-tr></sc-for></lw-tbody>
+            </lw-table>
+          </div>
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:13px;color:#4a5b70">
+            <button class="btn2" style="min-height:38px" onClick="{{rgPrev}}" disabled="{{rgPrevDis}}">Anterior</button><span>Página {{rgPg}} de {{rgPgN}}</span><button class="btn2" style="min-height:38px" onClick="{{rgNext}}" disabled="{{rgNextDis}}">Próxima</button>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+    </div>
+  </sc-if>
+
+
+  <sc-if value="{{mReuseCfg}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Reaproveitar configurações" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:520px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:19px">Usar as mesmas configurações do último traço?</h2>
+        <span style="font-size:14px;color:#4a5b70">Do {{last.label}} ({{last.hora}}):</span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;font-size:13.5px;background:#f2f4f7;border-radius:10px;padding:12px">
+          <sc-for list="{{last.items}}" as="it" hint-placeholder-count="8"><span style="display:flex;justify-content:space-between;gap:8px"><span style="color:#4a5b70">{{it.k}}</span><b>{{it.v}}</b></span></sc-for>
+        </div>
+        <span style="font-size:13px;color:#4a5b70">Densidade e flow sempre são medidos de novo. Os demais campos podem ser ajustados depois.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn2" onClick="{{reuseNo}}">Não, começar vazio</button>
+          <button class="btn" onClick="{{reuseYes}}">Sim, reaproveitar</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{mTraco}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Detalhes do traço" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:22px;width:760px;max-height:740px;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h2 style="margin:0;font-size:20px">{{mt.title}}</h2><span style="font-size:13px;color:#4a5b70">{{mt.when}}</span></div>
+          <span style="{{mt.flag}}">{{mt.flagTxt}}</span>
+        </div>
+        <div style="display:flex;gap:16px">
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:14px;font-weight:700">Parâmetros</span>
+            <div style="display:flex;flex-direction:column;gap:5px;font-size:13.5px;background:#f2f4f7;border-radius:10px;padding:12px">
+              <sc-for list="{{mt.params}}" as="pp" hint-placeholder-count="6"><span style="display:flex;justify-content:space-between;gap:8px"><span style="color:#4a5b70">{{pp.k}}</span><b style="{{pp.style}}">{{pp.v}}</b></span></sc-for>
+            </div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <span style="font-size:14px;font-weight:700">Insumos utilizados</span>
+            <lw-table style="border-collapse:collapse;font-size:13.5px;background:#f2f4f7;border-radius:10px">
+              <lw-thead><lw-tr style="color:#4a5b70"><lw-th class="th">Insumo</lw-th><lw-th class="th" style="text-align:right">Qtd.</lw-th><lw-th class="th" style="text-align:right">Ajuste</lw-th></lw-tr></lw-thead>
+              <lw-tbody><sc-for list="{{mt.ins}}" as="ii" hint-placeholder-count="6"><lw-tr style="border-top:1px solid #e1e6ec"><lw-td style="padding:6px 12px">{{ii.k}}</lw-td><lw-td style="padding:6px 12px;text-align:right;font-weight:600">{{ii.q}}</lw-td><lw-td style="padding:6px 12px;text-align:right">{{ii.a}}</lw-td></lw-tr></sc-for></lw-tbody>
+            </lw-table>
+          </div>
+        </div>
+        <span style="font-size:14px;font-weight:700">Onde foi aplicado</span>
+        <sc-for list="{{mt.where}}" as="w" hint-placeholder-count="2"><div style="display:flex;justify-content:space-between;font-size:14px;border-bottom:1px solid #eef1f4;padding:6px 0"><b>{{w.bat}}</b><span>{{w.pos}}</span></div></sc-for>
+        <div style="display:flex;justify-content:flex-end"><button class="btn" onClick="{{closeModal}}">Fechar</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{mFicha}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Ficha da bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:18px 20px;width:1220px;height:750px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h2 style="margin:0;font-size:22px">Ficha da {{fc.title}}</h2><span style="font-size:13px;color:#4a5b70">{{fc.sub}}</span></div>
+          <div style="display:flex;gap:10px;align-items:center"><span style="{{fc.chip}}">{{fc.status}}</span><sc-if value="{{fc.hasLotes}}" hint-placeholder-val="{{true}}"><button class="btn2" onClick="{{fc.openEtq}}">Etiquetas dos lotes</button></sc-if><sc-if value="{{fc.canDel}}" hint-placeholder-val="{{true}}"><button class="btn2" style="color:#a12b2b;border-color:#e3b4b4" onClick="{{fc.askDel}}">{{delBtnLbl}}</button></sc-if><button class="btn" onClick="{{closeModal}}">Fechar</button></div>
+        </div>
+        <div style="flex:1;display:flex;gap:16px;min-height:0">
+          <div style="width:720px;flex-shrink:0;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+            <div style="border:3px solid #33475e;border-radius:12px;padding:10px;background:#f7f9fb;display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:11px;font-weight:700;color:#33475e;letter-spacing:1px">BATERIA {{fc.num}} · CONJUNTO {{fc.conj}}</span>
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+                <sc-for list="{{fc.pals}}" as="pl" hint-placeholder-count="4">
+                  <div style="display:flex;flex-direction:column;gap:5px;background:#fff;border:1px solid #c9d2de;border-radius:8px;padding:7px">
+                    <div style="display:flex;align-items:center;gap:4px;min-width:0;min-height:22px"><span style="font-size:12px;font-weight:700;white-space:nowrap">{{pl.label}}</span><span style="{{pl.kindStyle}}">{{pl.kind}}</span><sc-if value="{{pl.ro}}" hint-placeholder-val="{{true}}"><span style="font-weight:500;color:#4a5b70;font-size:11px;margin-left:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{pl.sku}}</span></sc-if><sc-if value="{{pl.edit}}" hint-placeholder-val="{{false}}"><lw-select class="in" style="flex:1;min-width:0;min-height:34px;height:34px;font-size:12px;padding:0 6px" value="{{pl.skuVal}}" onChange="{{pl.setSku}}" aria-label="{{pl.skuAria}}"><lw-option value="">Selecione o SKU…</lw-option><sc-for list="{{pl.opts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></sc-if></div>
+                    <div style="display:flex;gap:3px"><sc-for list="{{pl.cells}}" as="c" hint-placeholder-count="10"><div class="cell" style="{{c.style}}"><span>{{c.num}}</span><span style="font-size:9.5px;font-weight:700">{{c.sub}}</span></div></sc-for></div>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span style="font-weight:700;font-size:14px">Traços (toque para detalhes)</span>
+              <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{fc.tracos}}" as="t" hint-placeholder-count="3"><button class="chipb" style="{{t.style}}" onClick="{{t.open}}">{{t.label}} · {{t.range}} · {{t.dens}}</button></sc-for></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;font-size:13px">
+              <span style="font-weight:700;font-size:14px">Dimensional (mm)</span>
+              <div style="display:flex;gap:8px;font-weight:700;color:#4a5b70"><span style="width:150px">Cota</span><span style="width:70px">P1</span><span style="width:70px">P2</span><span style="width:70px">P3</span><span style="width:70px">P4</span></div>
+              <sc-for list="{{fc.dims}}" as="dr" hint-placeholder-count="5"><div style="display:flex;gap:8px"><span style="width:150px">{{dr.label}} <span style="color:#4a5b70">({{dr.spec}})</span></span><sc-for list="{{dr.cells}}" as="dc" hint-placeholder-count="4"><span style="{{dc.roStyle}}">{{dc.show}}</span></sc-for></div></sc-for>
+            </div>
+          </div>
+          <div style="flex:1;min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:14px;font-size:13.5px">
+            <div style="display:flex;flex-direction:column">
+              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px"><sc-for list="{{fc.info}}" as="i" hint-placeholder-count="8"><span style="display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eef1f4;padding:5px 0;font-size:12.5px"><span style="color:#4a5b70">{{i.k}}</span><b style="text-align:right">{{i.v}}</b></span></sc-for></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px">
+              <span style="font-weight:700;font-size:14px">Histórico</span>
+              <sc-for list="{{fc.log}}" as="g" hint-placeholder-count="5"><div style="display:flex;gap:8px;font-size:12.5px;border-bottom:1px solid #eef1f4;padding:5px 0"><span style="width:40px;color:#4a5b70">{{g.h}}</span><span style="width:104px;color:#4a5b70">{{g.u}}</span><span style="flex:1">{{g.t}}</span></div></sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{mNm}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Motivo do berço não montado" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="margin:0;font-size:20px">Por que o berço {{nmPos}} não vai ser injetado?</h2>
+        <span style="font-size:14px;color:#566a82">O motivo fica gravado no berço e aparece nos indicadores do Admin.</span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <button onClick="{{nmQual}}" style="min-height:110px;border-radius:16px;border:2px solid #d9a3a3;background:linear-gradient(180deg,#fff,#fbeeee);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 18px Inter,system-ui,sans-serif;color:#8f1f1f">Falha de montagem<span style="font:500 12.5px Inter,system-ui,sans-serif;color:#7a4b4b">berço não montado por falha na montagem</span></button>
+          <button onClick="{{nmManut}}" style="min-height:110px;border-radius:16px;border:2px solid #d6b56a;background:linear-gradient(180deg,#fff,#fdf4e1);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:700 18px Inter,system-ui,sans-serif;color:#6b4a00">Manutenção<span style="font:500 12.5px Inter,system-ui,sans-serif;color:#6b5a32">berço em reparo ou ajuste</span></button>
+        </div>
+        <button class="btn2" onClick="{{nmCancel}}">Cancelar</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{mDel}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Excluir bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:500px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:19px">Excluir a {{del.title}}?</h2>
+        <span style="font-size:14px;color:#4a5b70">{{del.sub}}</span>
+        <div style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:10px;padding:10px 12px;font-size:13px">{{del.warn}}</div>
+        <label class="lb">Motivo<lw-select class="in" value="{{delMot}}" onChange="{{setDelMot}}"><lw-option value="">Selecione…</lw-option><lw-option>Criada por engano</lw-option><lw-option>Número de bateria errado</lw-option><lw-option>Lançamento duplicado</lw-option><lw-option>Outro</lw-option></lw-select></label>
+        <sc-if value="{{delNeedAdm}}" hint-placeholder-val="{{true}}">
+          <div style="background:#efe6fa;border:1px solid #cdb9ec;color:#3f2470;border-radius:10px;padding:10px 12px;font-size:13px">Só um administrador pode excluir bateria. Peça para um administrador autorizar aqui com a senha dele.</div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+            <label class="lb">Administrador<lw-select class="in" value="{{delAdm}}" onChange="{{setDelAdm}}"><lw-option value="">Selecione…</lw-option><sc-for list="{{delAdms}}" as="o" hint-placeholder-count="1"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+            <label class="lb">Senha do administrador<input class="in" type="password" value="{{delPass}}" onChange="{{setDelPass}}"></label>
+          </div>
+          <sc-if value="{{delErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{delErrTxt}}</span></sc-if>
+        </sc-if>
+        <sc-if value="{{delSoAdm}}" hint-placeholder-val="{{false}}"><div style="background:#efe6fa;border:1px solid #cdb9ec;color:#3f2470;border-radius:10px;padding:10px 12px;font-size:13px">Só um administrador pode excluir bateria. Peça para um administrador entrar neste aparelho com a conta dele (Trocar de conta, na tela inicial).</div></sc-if>
+        <span style="font-size:12px;color:#4a5b70">A exclusão fica no Registro de atividades com usuário, hora e motivo.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn2" onClick="{{cancelDel}}">Cancelar</button>
+          <button class="btn" style="background:#b23434" onClick="{{confirmDel}}" disabled="{{noDelMot}}">Excluir bateria</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{mEtq}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Etiquetas dos lotes" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:20px;width:980px;height:700px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h2 style="margin:0;font-size:20px">Etiquetas dos lotes · {{fe.title}}</h2><span style="font-size:13px;color:#4a5b70">{{fe.sub}}</span></div>
+          <div style="display:flex;gap:8px"><button class="btn2" onClick="{{fe.print}}">Imprimir</button><button class="btn" onClick="{{fe.back}}">Voltar para a ficha</button></div>
+        </div>
+        <div style="display:flex;gap:8px"><sc-for list="{{fe.btns}}" as="eb" hint-placeholder-count="4"><button class="btn2" style="{{eb.style}}" onClick="{{eb.pick}}" disabled="{{eb.dis}}">{{eb.label}}</button></sc-for></div>
+        <div style="display:flex;gap:12px;align-items:center;border:1px solid #e6ebf1;border-radius:10px;padding:10px">
+          <img src="{{fe.qr}}" alt="{{fe.alt}}" style="width:84px;height:84px;image-rendering:pixelated">
+          <div style="display:flex;flex-direction:column;gap:2px"><span style="font-size:11px;font-weight:700;color:#4a5b70">LOTE DO PALETE</span><span style="font:700 15px ui-monospace,Menlo,Consolas,monospace">{{fe.code}}</span><span style="font-size:12px;color:#4a5b70">{{fe.sku}}</span></div>
+        </div>
+        <div style="flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-content:start">
+          <sc-for list="{{fe.items}}" as="eti" hint-placeholder-count="6">
+            <div style="display:flex;gap:8px;align-items:center;border:1px solid #e6eaef;border-radius:8px;padding:6px">
+              <img src="{{eti.qr}}" alt="{{eti.alt}}" style="width:60px;height:60px;flex-shrink:0;image-rendering:pixelated">
+              <div style="display:flex;flex-direction:column;gap:3px;min-width:0"><span style="font:700 12px ui-monospace,Menlo,Consolas,monospace;word-break:break-all">{{eti.code}}</span><span style="{{eti.chip}}">{{eti.res}}</span></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+    <div role="status" style="position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#13263f;color:#fff;border-radius:10px;padding:12px 20px;font-size:14px;font-weight:500">{{toast}}</div>
+  </sc-if>
+</div>
+</template>
+<script src="js/morphdom.min.js"></script>
+<script src="js/xlsx.mini.min.js"></script>
+<script src="config.js"></script>
+<script src="js/msal-browser.min.js"></script>
+<script src="js/runtime.js"></script>
+<script src="js/app.js"></script>
+<script>
+(function(){
+  var st = document.getElementById('stage');
+  function fit(){ var k = Math.min(window.innerWidth / 1280, window.innerHeight / 800); st.style.transform = 'scale(' + k + ')'; st.style.left = Math.max(0, (window.innerWidth - 1280 * k) / 2) + 'px'; st.style.top = Math.max(0, (window.innerHeight - 800 * k) / 2) + 'px'; }
+  window.addEventListener('resize', fit); fit();
+  mountDC(Component, document.getElementById('tpl'), document.getElementById('app'));
+  cloudStart();
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+})();
+</script>
+</body>
+</html>
