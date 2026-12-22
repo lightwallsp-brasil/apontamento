@@ -163,7 +163,7 @@ window.Expedicao = (function () {
       return insere(p, 5);
     }).then(function () {
       salvando = false; R.sel = []; R.pedido = ''; guarda(); if ($('x-ped')) $('x-ped').value = '';
-      poe(p); registra('Palete ' + p.id + ' fechado com ' + nPn(p.itens.length)); aberto = p.id; app().up(function (s) { s.screen = 'palet'; }); aviso('Palete ' + p.id + ' fechado com ' + nPn(p.itens.length) + '.');
+      poe(p); registra('Palete ' + p.id + ' fechado com ' + nPn(p.itens.length)); aberto = p.id; app().up(function (s) { s.expTab = 'palet'; }); aviso('Palete ' + p.id + ' fechado com ' + nPn(p.itens.length) + '.');
     }).catch(function (e) { salvando = false; aviso(e.message || 'Não consegui gravar o palete.'); if (vis === 'exped') montar(); });
   }
   function mudar(id, dif, ok, reg) {
@@ -272,11 +272,11 @@ window.Expedicao = (function () {
   function desenha(forca) {
     var a = app(); if (!a) return; var s = a.state, h = hashId(), pronto = CL.phase === 'ready';
     // página do QR code: abre em qualquer aparelho já conectado, sem pedir o usuário do app
-    var q = $('exp-qr'); if (!pronto || (!h && q.hidden && !(s.mode === 'prod' && (s.screen === 'exped' || s.screen === 'palet')) && !vis)) return;
+    var q = $('exp-qr'); if (!pronto || (!h && q.hidden && s.mode !== 'exped' && !vis)) return;
     var mudou = mudouDados(s);
     if (h && pronto) { if (q.hidden || q.dataset.id !== h || mudou || forca) { q.hidden = false; q.dataset.id = h; telaPalete(q, h, true, function () { history.replaceState(null, '', location.pathname + location.search); desenha(true); }); } }
     else if (!q.hidden) { q.hidden = true; q.innerHTML = ''; }
-    var novo = pronto && s.mode === 'prod' && !!s.user && (s.screen === 'exped' || s.screen === 'palet') ? s.screen : '';
+    var novo = pronto && s.mode === 'exped' && !!s.user ? s.expTab : '';
     if (novo !== vis) { if (novo === 'exped' || !novo) { aberto = null; } vis = novo; $('exp').hidden = !vis; $('exp').innerHTML = ''; $('exp').onclick = null; if (vis === 'exped') { esqueletoMontar(); } forca = true; }
     if (vis && (mudou || forca)) {
       if (vis === 'exped') { if (!salvando) { var fora = limpaSel(); if (fora) { conf = false; aviso(nPn(fora) + ' saiu do palete porque não está mais disponível.'); } } filtros(); lista(); pilha(); }

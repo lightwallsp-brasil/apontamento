@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.1.0">
+<link rel="stylesheet" href="expedicao.css?v=3.2.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -65,10 +65,6 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
       <button class="btn" style="min-height:46px;margin-bottom:10px;font-size:15px" onClick="{{novaBatNav}}">+ Nova bateria</button>
       <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">ETAPAS</span>
       <sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
-        <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
-      </sc-for>
-      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">EXPEDIÇÃO</span>
-      <sc-for list="{{nav3}}" as="n" hint-placeholder-count="2">
         <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
       </sc-for>
       <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">CONSULTA</span>
@@ -463,13 +459,18 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   <sc-if value="{{isHome}}" hint-placeholder-val="{{false}}">
     <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:radial-gradient(1100px 520px at 50% -8%,#ffffff 0%,#eef3f9 48%,#dde6f1 100%)">
       <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px"><span style="font-size:12px;font-weight:700;letter-spacing:.18em;color:#2b7be0">LIGHTWALL · FÁBRICA SP · RIO CLARO</span><h1 style="margin:0;font-size:36px;letter-spacing:-.025em">Apontamento de produção</h1><lw-p style="margin:0;color:#566a82;font-size:16px">Escolha como quer entrar</lw-p></div>
-      <div style="display:flex;gap:28px">
-        <button onClick="{{goProd}}" style="width:380px;height:300px;border:0;border-radius:24px;background:linear-gradient(150deg,#2b7be0 0%,#1a5ca6 45%,#0e335f 100%);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(14,51,95,.32)">
+      <div style="display:flex;gap:24px">
+        <button onClick="{{goProd}}" style="width:350px;height:300px;border:0;border-radius:24px;background:linear-gradient(150deg,#2b7be0 0%,#1a5ca6 45%,#0e335f 100%);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(14,51,95,.32)">
           <svg width="84" height="84" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M5 42V22l10 6v-6l10 6v-6l10 6V8h8v34z"/><path d="M11 42v-6h6v6M23 42v-6h6v6"/></svg>
           Produção
           <span style="font-size:15px;font-weight:500;color:#d8e6f5;max-width:300px">Montagem, injeção, inspeção V/D, inspeção final e etiquetas</span>
         </button>
-        <button onClick="{{goAdmin}}" style="width:380px;height:300px;border:1px solid #d6e0ec;border-radius:24px;background:linear-gradient(180deg,#ffffff,#f6f9fd);color:#0f2238;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 18px 40px rgba(16,38,66,.12)">
+        <button onClick="{{goExped}}" style="width:350px;height:300px;border:0;border-radius:24px;background:linear-gradient(150deg,#2b7be0 0%,#1a5ca6 45%,#0e335f 100%);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 40px rgba(14,51,95,.32)">
+          <svg width="84" height="84" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><path d="M9 8h30v7H9zM9 17h30v7H9zM9 26h30v7H9z"/><path d="M5 37h38M9 37v5M24 37v5M39 37v5"/></svg>
+          Expedição
+          <span style="font-size:15px;font-weight:500;color:#d8e6f5;max-width:300px">Montagem dos paletes, QR code e fichas para o Faturamento</span>
+        </button>
+        <button onClick="{{goAdmin}}" style="width:350px;height:300px;border:1px solid #d6e0ec;border-radius:24px;background:linear-gradient(180deg,#ffffff,#f6f9fd);color:#0f2238;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:600 30px Inter,system-ui,sans-serif;letter-spacing:-.01em;box-shadow:0 18px 40px rgba(16,38,66,.12)">
           <svg width="84" height="84" viewBox="0 0 48 48" fill="none" stroke="#1d5fa0" stroke-width="2.6" stroke-linecap="round"><path d="M8 40V26M18 40V16M28 40V22M38 40V10"/><path d="M4 42h40"/></svg>
           Admin
           <span style="font-size:15px;font-weight:500;color:#4a5b70;max-width:300px">Indicadores de produção e qualidade, usuários e registro de atividades</span>
@@ -490,6 +491,17 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
         <button class="btn2" onClick="{{goHome}}">Voltar</button>
         <span style="font-size:12px;color:#5d6d80">No Admin, só usuários com perfil Administrador. Esqueceu a senha? Peça para um administrador redefinir.</span>
       </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isExped}}" hint-placeholder-val="{{false}}">
+    <div style="flex:1;display:flex;min-height:0">
+    <nav style="width:176px;background:linear-gradient(180deg,#ffffff,#f8fafd);border-right:1px solid #e6ebf1;box-shadow:2px 0 12px rgba(16,38,66,.04);padding:16px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0" aria-label="Menu da Expedição">
+      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">EXPEDIÇÃO</span>
+      <sc-for list="{{expNav}}" as="n" hint-placeholder-count="2">
+        <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
+      </sc-for>
+    </nav>
     </div>
   </sc-if>
 
@@ -896,13 +908,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.1.0"></script>
-<script src="js/xlsx.mini.min.js?v=3.1.0"></script>
-<script src="config.js?v=3.1.0"></script>
-<script src="js/runtime.js?v=3.1.0"></script>
-<script src="js/app.js?v=3.1.0"></script>
-<script src="js/qrcode.js?v=3.1.0"></script>
-<script src="js/expedicao.js?v=3.1.0"></script>
+<script src="js/morphdom.min.js?v=3.2.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.2.0"></script>
+<script src="config.js?v=3.2.0"></script>
+<script src="js/runtime.js?v=3.2.0"></script>
+<script src="js/app.js?v=3.2.0"></script>
+<script src="js/qrcode.js?v=3.2.0"></script>
+<script src="js/expedicao.js?v=3.2.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');

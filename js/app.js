@@ -148,7 +148,7 @@ function initState(){
   var DB = null;
   var users = [['admin','Eduardo','Administrador','18/12 16:20'],['montagem.t1','Montagem · turno 1','Montagem','18/12 05:02'],['montagem.t2','Montagem · turno 2','Montagem','17/12 15:58'],['injecao.t1','Injeção · turno 1','Injeção','18/12 05:40'],['injecao.t2','Injeção · turno 2','Injeção','17/12 16:30'],['qualidade.t1','Qualidade · turno 1','Qualidade','18/12 14:35'],['qualidade.t2','Qualidade · turno 2','Qualidade','18/12 00:55'],['qualidade.final','Inspeção final','Inspeção Final','18/12 15:25']].map(function(u){ return {login:u[0], nome:u[1], perfil:u[2], ultimo:u[3], ativo:true}; });
   var acc = [{d:D0, h:'05:02', u:'montagem.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'05:40', u:'injecao.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'14:35', u:'qualidade.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'16:20', u:'admin', onde:'Acesso', t:'Entrou no Admin'}];
-  return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
+  return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', expTab:'exped', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
     screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0,  f:{data:'', turno:'', status:'', bat:'', sit:''}};
 }
 // Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
@@ -391,7 +391,7 @@ function countPending(){ var n = CL.accQ.length; ['bat','tra','usr'].forEach(fun
 function pushAll(){
   if (PUSHING) { PUSH_AGAIN = true; return Promise.resolve(); }
   PUSHING = true; var falhou = false, chain = Promise.resolve();
-  ['bat','tra','usr'].forEach(function(k){
+  ['tra','bat','usr'].forEach(function(k){
     var M = CL.map[k], rows = [], keys = [];
     Object.keys(M).forEach(function(ak){ var m = M[ak]; if (!m.dirty) return; keys.push([ak, m.obj ? JSON.stringify(m.obj) : '__del']);
       if (m.del) rows.push(k === 'usr' ? {login:ak, nome:'', perfil:'', ativo:false, ultimo:'', h:'', deleted:true} : {id:ak, dados:null, deleted:true});
@@ -422,7 +422,7 @@ var POLL_T = null;
 function pullAll(){
   if (CL.busy) return Promise.resolve();
   CL.busy = true; var ok = true, chain = Promise.resolve();
-  ['usr','bat','tra','pal','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ if (k === 'pal') CL.semPal = false; applyRemote(k, rows); }).catch(function(e){
+  ['usr','tra','bat','pal','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ if (k === 'pal') CL.semPal = false; applyRemote(k, rows); }).catch(function(e){
     if (k === 'pal' && (e.status === 403 || e.status === 404)) { CL.semPal = true; return; } // tabela paletes ainda não criada: o resto do app segue normal
     if (e.status === 401 || e.status === 403) CL.denied = true; ok = false; CL.err = e.message || String(e); clLog('falha ao ler', k, e); }); }); });
   return chain.then(function(){ CL.busy = false; CL.online = ok; if (ok) { CL.lastSync = hhmm(); if (!CL.pending) CL.err = ''; } saveCache(); refreshUI(); });
@@ -494,7 +494,7 @@ class Component extends DCLogic {
   chips(c, s){
     var self = this, ids = [];
     c.pos.forEach(function(x){ if (x.traco && ids.indexOf(x.traco) < 0) ids.push(x.traco); });
-    return ids.map(function(id){ return self.tFind(s, id); }).sort(function(a, b){ return a.hora < b.hora ? -1 : 1; }).map(function(t){
+    return ids.map(function(id){ return self.tFind(s, id); }).filter(Boolean).sort(function(a, b){ return a.hora < b.hora ? -1 : 1; }).map(function(t){
       var ix = s.tracos.indexOf(t) % 6, bad = out(t);
       var ps = {}; c.pos.forEach(function(x){ if (x.traco === t.id) { ps[x.p] = ps[x.p] || []; ps[x.p].push(x.n); } });
       var range = Object.keys(ps).map(function(p){ var a = ps[p]; return 'P' + p + ' ' + pad(Math.min.apply(null, a)) + '–' + pad(Math.max.apply(null, a)); }).join(', ');
@@ -517,8 +517,6 @@ class Component extends DCLogic {
     var v = {clock:hoje() + ' ' + hhmm(), turnoNow:turnoAgora(), delBtnLbl:isAdmU ? 'Excluir bateria' : 'Excluir bateria (admin)'};
     v.nav = [['montagem','Montagem'],['injecao','Injeção'],['vd','Inspeção V/D'],['final','Inspeção Final']].map(function(d){ return navItem(d[0], d[1], s.ciclos.filter(function(c){ return STEPS[d[0]].indexOf(c.status) >= 0; }).length); });
     v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length)];
-    v.nav3 = window.Expedicao ? [navItem('exped', 'Montar palete', Expedicao.nDisp(s)), navItem('palet', 'Paletes criados', Expedicao.nPal(s))] : [];
-    if (v.nav3[1]) { var irPal = v.nav3[1].go; v.nav3[1].go = function(){ irPal(); Expedicao.lista(); }; }
     v.cards = isStep ? s.ciclos.filter(function(c){ return st.indexOf(c.status) >= 0; }).map(function(c){
       var on = cur && c.id === cur.id;
       return {title:'Bateria ' + pad(c.num), status:c.status, chip:chip(c.status).replace('align-self:flex-start;', ''),
@@ -786,14 +784,19 @@ class Component extends DCLogic {
 
     // ===== modos, login, admin =====
     var mode = s.mode;
-    Object.assign(v, {isHome:mode === 'home', isLogin:mode === 'login', isProd:mode === 'prod', isAdmin:mode === 'admin', logged:!!s.user && (mode === 'prod' || mode === 'admin'),
-      areaLabel: mode === 'admin' ? 'Administração' : 'Apontamento de produção'});
+    Object.assign(v, {isHome:mode === 'home', isLogin:mode === 'login', isProd:mode === 'prod', isAdmin:mode === 'admin', isExped:mode === 'exped', logged:!!s.user && (mode === 'prod' || mode === 'admin' || mode === 'exped'),
+      areaLabel: mode === 'admin' ? 'Administração' : (mode === 'exped' || (mode === 'login' && s.lgArea === 'exped') ? 'Expedição' : 'Apontamento de produção')});
+    // Expedição: painel próprio (telas em js/expedicao.js)
+    v.expNav = !v.isExped ? [] : [['exped','Montar palete', Expedicao.nDisp(s)],['palet','Paletes criados', Expedicao.nPal(s)]].map(function(d){ var on = s.expTab === d[0], b = 'display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;text-align:left;';
+      return {label:d[1], count:d[2], style:b + (on ? 'background:linear-gradient(180deg,#2b7be0,#1a5ca6);color:#fff;box-shadow:0 4px 12px rgba(26,92,166,.28)' : 'background:transparent;color:#24384f'), badge:'min-width:22px;text-align:center;border-radius:999px;padding:2px 6px;font-size:12px;' + (on ? 'background:#fff;color:#1d5fa0' : 'background:#e6ebf1;color:#33475e'),
+        go:function(){ self.up(function(n){ n.expTab = d[0]; }); Expedicao.lista(); }}; });
     var meU = s.users.find(function(u){ return u.login === s.user; });
     v.userLabel = meU ? meU.nome + ' · ' + meU.perfil : '';
-    v.loginArea = s.lgArea === 'admin' ? 'Admin' : 'Produção'; v.lg = s.lg; v.lgErr = !!s.lgErr; v.lgErrTxt = s.lgErr;
+    v.loginArea = {admin:'Admin', exped:'Expedição'}[s.lgArea] || 'Produção'; v.lg = s.lg; v.lgErr = !!s.lgErr; v.lgErrTxt = s.lgErr;
     v.lgUsers = s.users.filter(function(u){ return u.ativo; }).map(function(u){ return {v:u.login, l:u.nome + ' (' + u.login + ')'}; });
     var acc = function(n, t, onde){ n.acc.push({d:hoje(), h:hhmm(), u:n.user || ME, onde:onde || 'Usuários', t:t}); };
     v.goProd = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'prod'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
+    v.goExped = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'exped'; n.expTab = 'exped'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
     v.goAdmin = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'admin'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
     v.goHome = function(){ self.up(function(n){ n.mode = 'home'; }); };
     v.setLgUser = function(e){ var val = e.target.value; self.up(function(n){ n.lg.user = val; n.lgErr = ''; }); };
@@ -801,7 +804,7 @@ class Component extends DCLogic {
     v.doLogin = function(){ var u = s.users.find(function(x){ return x.login === s.lg.user; });
       var err = !u ? 'Selecione o usuário.' : (!u.ativo ? 'Usuário desativado.' : (u.h !== pwHash(u.login, s.lg.pass) ? 'Senha incorreta.' : (s.lgArea === 'admin' && u.perfil !== 'Administrador' ? 'Este usuário não tem acesso ao Admin.' : '')));
       if (err) { self.up(function(n){ n.lgErr = err; }); return; }
-      self.up(function(n){ n.user = u.login; n.mode = n.lgArea; n.lg = {user:'', pass:''}; var uu = n.users.find(function(x){ return x.login === u.login; }); uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, n.lgArea === 'admin' ? 'Entrou no Admin' : 'Entrou na Produção', 'Acesso'); }, 'Bem-vindo, ' + u.nome + '.'); };
+      self.up(function(n){ n.user = u.login; n.mode = n.lgArea; n.lg = {user:'', pass:''}; var uu = n.users.find(function(x){ return x.login === u.login; }); uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, {admin:'Entrou no Admin', exped:'Entrou na Expedição'}[n.lgArea] || 'Entrou na Produção', 'Acesso'); }, 'Bem-vindo, ' + u.nome + '.'); };
     v.logout = function(){ self.up(function(n){ acc(n, 'Saiu do app', 'Acesso'); n.user = ''; n.mode = 'home'; n.modal = null; }); };
     v.novaBatNav = function(){ self.up(function(n){ n.screen = 'montagem'; n.nbOpen = true; n.selId = null; n.sel = []; n.focus = null; n.draft = null; n.modal = null; n.tab = 'vis'; }); };
     var ADM = [['geral','Visão geral','Principais indicadores de produção e qualidade'],['producao','Produção','Volume por dia, turno, espessura, modelo e SKU'],['qualidade','Qualidade e falhas','Disposição, defeitos e posição das falhas'],['baterias','Baterias','Desempenho e situação de cada bateria (1 a 15)'],['tracos','Traços','Densidade, flow e faixas dos traços'],['financeiro','Receita perdida','Valor de venda dos painéis refugados, pelo preço da coluna Tabela'],['usuarios','Usuários',''],['registro','Registro de atividades',''],['dados','Dados e exportação','']];
@@ -1110,7 +1113,7 @@ class Component extends DCLogic {
       }
     }
     // portão de acesso: login Microsoft e carga do SharePoint
-    v.isGate = CL.phase !== 'ready'; v.isSetup = !v.isGate && !s.users.some(function(u){ return u.h && u.ativo && u.perfil === 'Administrador'; }); if (v.isGate || v.isSetup) { v.isHome = false; v.isLogin = false; v.isProd = false; v.isAdmin = false; v.isPainel = false; v.isUsuarios = false; v.isRegistro = false; v.isDados = false; v.logged = false; }
+    v.isGate = CL.phase !== 'ready'; v.isSetup = !v.isGate && !s.users.some(function(u){ return u.h && u.ativo && u.perfil === 'Administrador'; }); if (v.isGate || v.isSetup) { v.isHome = false; v.isLogin = false; v.isProd = false; v.isExped = false; v.isAdmin = false; v.isPainel = false; v.isUsuarios = false; v.isRegistro = false; v.isDados = false; v.logged = false; }
     v.gWait = CL.phase === 'start' || CL.phase === 'loading'; v.gSignin = CL.phase === 'signin'; v.gNo = CL.phase === 'noaccess'; v.gErr = CL.phase === 'error';
     v.gMsg = CL.phase === 'loading' ? (CL.msg || 'Carregando…') : 'Abrindo…'; v.gErrTxt = CL.err || '';
     v.gConta = CL.account ? CL.account.username : '';
@@ -1128,7 +1131,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.1.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.2.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
