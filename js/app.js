@@ -257,7 +257,7 @@ function exportXlsx(ciclos, tracos, tag){
   X.utils.book_append_sheet(wb, sheetOf(H_FAL, R.F), 'FALHAS');
   X.utils.book_append_sheet(wb, sheetOf(H_TRA, R.T), 'TRAÇO');
   var out = X.write(wb, {bookType:'xlsx', type:'array', cellDates:true});
-  download('BD_Operacional_' + (tag || 'export') + '_' + stamp() + '.xlsx', out, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  var d0 = new Date(); download('BD_apontamento_' + d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()) + '_' + pad(d0.getHours()) + pad(d0.getMinutes()) + pad(d0.getSeconds()) + (tag === 'completo' ? '_completo' : '') + '.xlsx', out, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   return {b:R.B.length, f:R.F.length, t:R.T.length};
 }
 
@@ -1110,7 +1110,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.5'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.6'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
