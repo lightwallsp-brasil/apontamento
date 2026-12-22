@@ -199,6 +199,8 @@ function sha256(ascii){
   for (i = 0; i < 8; i++) for (j = 3; j + 1; j--) { var b = (hash[i] >> (j * 8)) & 255; result += ((b < 16) ? 0 : '') + b.toString(16); }
   return result;
 }
+// Acesso por perfil: Administrador entra em tudo; Expedição e Faturamento só na Expedição; os demais só na Produção.
+function podeEntrar(perfil, area){ if (perfil === 'Administrador') return true; return area === (perfil === 'Expedição' || perfil === 'Faturamento' ? 'exped' : 'prod'); }
 function pwHash(login, pass){ return sha256('lightwall|' + String(login).toLowerCase() + '|' + String(pass)); }
 var ST_RANK = ['Em montagem','Pronta p/ injeção','Em injeção','Em cura','Em inspeção V/D','Etiquetas pendentes','Aguardando final','Concluída','Exportada'];
 function mergeDB(n, d){
@@ -787,13 +789,13 @@ class Component extends DCLogic {
     Object.assign(v, {isHome:mode === 'home', isLogin:mode === 'login', isProd:mode === 'prod', isAdmin:mode === 'admin', isExped:mode === 'exped', logged:!!s.user && (mode === 'prod' || mode === 'admin' || mode === 'exped'),
       areaLabel: mode === 'admin' ? 'Administração' : (mode === 'exped' || (mode === 'login' && s.lgArea === 'exped') ? 'Expedição' : 'Apontamento de produção')});
     // Expedição: painel próprio (telas em js/expedicao.js)
-    v.expNav = !v.isExped ? [] : [['exped','Montar palete', Expedicao.nDisp(s)],['palet','Paletes criados', Expedicao.nPal(s)]].map(function(d){ var on = s.expTab === d[0], b = 'display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;text-align:left;';
+    v.expNav = !v.isExped ? [] : [['exped','Montar palete', Expedicao.nDisp(s)],['palet','Paletes', Expedicao.nPal(s)]].map(function(d){ var on = s.expTab === d[0], b = 'display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;text-align:left;';
       return {label:d[1], count:d[2], style:b + (on ? 'background:linear-gradient(180deg,#2b7be0,#1a5ca6);color:#fff;box-shadow:0 4px 12px rgba(26,92,166,.28)' : 'background:transparent;color:#24384f'), badge:'min-width:22px;text-align:center;border-radius:999px;padding:2px 6px;font-size:12px;' + (on ? 'background:#fff;color:#1d5fa0' : 'background:#e6ebf1;color:#33475e'),
         go:function(){ self.up(function(n){ n.expTab = d[0]; }); Expedicao.lista(); }}; });
     var meU = s.users.find(function(u){ return u.login === s.user; });
     v.userLabel = meU ? meU.nome + ' · ' + meU.perfil : '';
-    v.loginArea = {admin:'Admin', exped:'Expedição'}[s.lgArea] || 'Produção'; v.lg = s.lg; v.lgErr = !!s.lgErr; v.lgErrTxt = s.lgErr;
-    v.lgUsers = s.users.filter(function(u){ return u.ativo; }).map(function(u){ return {v:u.login, l:u.nome + ' (' + u.login + ')'}; });
+    v.loginDica = {admin:'No Admin entram só os administradores.', exped:'Na Expedição entram os perfis Expedição, Faturamento e Administrador.'}[s.lgArea] || 'Na Produção entram os perfis de produção, qualidade e Administrador.'; v.loginArea = {admin:'Admin', exped:'Expedição'}[s.lgArea] || 'Produção'; v.lg = s.lg; v.lgErr = !!s.lgErr; v.lgErrTxt = s.lgErr;
+    v.lgUsers = s.users.filter(function(u){ return u.ativo && podeEntrar(u.perfil, s.lgArea); }).map(function(u){ return {v:u.login, l:u.nome + ' (' + u.login + ')'}; });
     var acc = function(n, t, onde){ n.acc.push({d:hoje(), h:hhmm(), u:n.user || ME, onde:onde || 'Usuários', t:t}); };
     v.goProd = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'prod'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
     v.goExped = function(){ self.up(function(n){ n.mode = 'login'; n.lgArea = 'exped'; n.expTab = 'exped'; n.lg = {user:'', pass:''}; n.lgErr = ''; }); };
@@ -802,7 +804,7 @@ class Component extends DCLogic {
     v.setLgUser = function(e){ var val = e.target.value; self.up(function(n){ n.lg.user = val; n.lgErr = ''; }); };
     v.setLgPass = function(e){ var val = e.target.value; self.up(function(n){ n.lg.pass = val; n.lgErr = ''; }); };
     v.doLogin = function(){ var u = s.users.find(function(x){ return x.login === s.lg.user; });
-      var err = !u ? 'Selecione o usuário.' : (!u.ativo ? 'Usuário desativado.' : (u.h !== pwHash(u.login, s.lg.pass) ? 'Senha incorreta.' : (s.lgArea === 'admin' && u.perfil !== 'Administrador' ? 'Este usuário não tem acesso ao Admin.' : '')));
+      var err = !u ? 'Selecione o usuário.' : (!u.ativo ? 'Usuário desativado.' : (u.h !== pwHash(u.login, s.lg.pass) ? 'Senha incorreta.' : (!podeEntrar(u.perfil, s.lgArea) ? 'O perfil ' + u.perfil + ' não tem acesso a este painel.' : '')));
       if (err) { self.up(function(n){ n.lgErr = err; }); return; }
       self.up(function(n){ n.user = u.login; n.mode = n.lgArea; n.lg = {user:'', pass:''}; var uu = n.users.find(function(x){ return x.login === u.login; }); uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, {admin:'Entrou no Admin', exped:'Entrou na Expedição'}[n.lgArea] || 'Entrou na Produção', 'Acesso'); }, 'Bem-vindo, ' + u.nome + '.'); };
     v.logout = function(){ self.up(function(n){ acc(n, 'Saiu do app', 'Acesso'); n.user = ''; n.mode = 'home'; n.modal = null; }); };
@@ -1131,7 +1133,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.2.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.3.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
