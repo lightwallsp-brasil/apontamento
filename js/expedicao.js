@@ -47,7 +47,7 @@ window.Expedicao = (function () {
   var tAv; function aviso(t) { var e = $('exp-aviso'); if (!e) { e = document.createElement('div'); e.id = 'exp-aviso'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.hidden = false; clearTimeout(tAv); tAv = setTimeout(function () { e.hidden = true; }, 3800); }
 
   // ---------- montar palete ----------
-  var R = {sel:[], meta:10, pedido:''}, ord = 'data', sen = 1, salvando = false, conf = false, F = {q:'', data:'', bat:'', turno:'', modelo:'', sku:'', sit:'disp'};
+  var R = {sel:[], meta:10, pedido:''}, ord = 'data', sen = 1, salvando = false, conf = false, F = {q:'', data:'', bat:'', turno:'', modelo:'', sku:'', sit:''};
   try { var r0 = JSON.parse(localStorage.getItem(RASC) || 'null'); if (r0 && Array.isArray(r0.sel)) R = {sel:r0.sel, meta:r0.meta || 10, pedido:r0.pedido || ''}; } catch (e) {}
   function guarda() { try { localStorage.setItem(RASC, JSON.stringify(R)); } catch (e) {} }
   function selItens() { paineis(S()); return R.sel.map(function (k) { return memo.m[k]; }).filter(Boolean); }
@@ -60,7 +60,7 @@ window.Expedicao = (function () {
   function esqueletoMontar() {
     $('exp').innerHTML = '<div class="duas"><div class="col"><h1>Painéis concluídos</h1><div class="filt">' +
       '<label class="lb">Buscar ou bipar o lote<input class="in" id="x-q" autocomplete="off"></label><label class="lb">Data<select class="in" id="x-data"></select></label><label class="lb">Bateria<select class="in" id="x-bat"></select></label><label class="lb">Turno<select class="in" id="x-turno"></select></label><label class="lb">Modelo<select class="in" id="x-modelo"></select></label><label class="lb">Produto<select class="in" id="x-sku"></select></label>' +
-      '<label class="lb">Situação<select class="in" id="x-sit"><option value="disp">Disponíveis</option><option value="uso">Uso no estado</option><option value="pal">Já em palete</option><option value="bloq">Refugo e retrabalho</option><option value="">Todos</option></select></label></div>' +
+      '<label class="lb">Situação<select class="in" id="x-sit"><option value="">Todos</option><option value="disp">Disponíveis</option><option value="uso">Uso no estado</option><option value="pal">Já em palete</option><option value="bloq">Refugo e retrabalho</option></select></label></div>' +
       '<div class="card rol" id="x-lista" style="flex:1"></div><span class="mut sm" id="x-res"></span></div>' +
       '<div class="card lado"><div class="fx sp" style="flex-wrap:nowrap"><div><h2>Palete em montagem</h2><div class="cnt" id="x-cnt"></div></div><label class="lb" style="width:96px">Quantidade<input class="in" id="x-meta" type="number" min="1" max="' + MAX + '" inputmode="numeric"></label></div>' +
       '<div><div class="pilha" id="x-pilha"></div><div class="mad"></div></div><div class="sm" id="x-comp"></div><label class="lb">Cliente ou pedido (opcional)<input class="in" id="x-ped" maxlength="60" autocomplete="off"></label>' +
@@ -92,11 +92,11 @@ window.Expedicao = (function () {
     var xs = paineis(s).filter(function (x) {
       return (!q || x.lote.toLowerCase().indexOf(q) >= 0) && (!F.data || x.data === F.data) && (!F.bat || '' + x.bat === F.bat) && (!F.turno || '' + x.turno === F.turno) && (!F.modelo || x.modelo === F.modelo) && (!F.sku || x.sku === F.sku) &&
         (F.sit === '' || (F.sit === 'disp' ? !m[x.k] && x.res === 'Aprovado' : F.sit === 'uso' ? !m[x.k] && x.res === 'Uso no estado' : F.sit === 'pal' ? !!m[x.k] : x.res === 'Refugo' || x.res === 'Retrabalho'));
-    }).sort(function (a, b) { var u = f(a), w = f(b); return u < w ? -sen : u > w ? sen : a.i - b.i; });
+    }).sort(function (a, b) { var la = livre(a, m), lb = livre(b, m); if (la !== lb) return la ? -1 : 1; var u = f(a), w = f(b); return u < w ? -sen : u > w ? sen : a.i - b.i; });
     var el = $('x-lista'), top = el.scrollTop;
     el.innerHTML = '<table class="tp"><thead><tr><th></th>' + COLS.map(function (c) { return '<th aria-sort="' + (ord === c[0] ? (sen > 0 ? 'ascending' : 'descending') : 'none') + '"><button data-o="' + c[0] + '">' + c[1] + (ord === c[0] ? (sen > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; }).join('') + '<th></th></tr></thead><tbody>' +
       xs.slice(0, LIM).map(function (x) { var on = R.sel.indexOf(x.k) >= 0;
-        return '<tr data-k="' + esc(x.k) + '" class="' + (on ? 'on' : '') + (livre(x, m) ? '' : ' off') + '"><td><button class="ck" role="checkbox" aria-checked="' + on + '" aria-label="Selecionar ' + esc(x.lote) + '">✓</button></td>' + celulas(x, m[x.k] ? '<span class="chip">' + esc(m[x.k].id) + '</span>' : (x.res !== 'Aprovado' ? '<span class="chip ' + (COR[x.res] || '') + '">' + esc(x.res) + '</span>' : '')) + '</tr>'; }).join('') +
+        return '<tr data-k="' + esc(x.k) + '" class="' + (on ? 'on' : '') + (livre(x, m) ? '' : ' off') + '"><td><button class="ck" role="checkbox" aria-checked="' + on + '" aria-label="Selecionar ' + esc(x.lote) + '">✓</button></td>' + celulas(x, m[x.k] ? '<span class="chip">' + esc(m[x.k].id) + '</span>' : (x.res !== 'Aprovado' ? '<span class="chip ' + (COR[x.res] || '') + '">' + esc(x.res) + '</span>' : '<span class="chip ok">Disponível</span>')) + '</tr>'; }).join('') +
       '</tbody></table>' + (xs.length ? '' : '<p class="mut" style="padding:18px">' + (paineis(s).length ? 'Nenhum painel com esses filtros.' : 'Ainda não há baterias concluídas. Os painéis aparecem aqui depois da Inspeção Final.') + '</p>');
     el.scrollTop = top;
     $('x-res').textContent = nPn(xs.length) + ' na lista' + (xs.length > LIM ? ', mostrando os primeiros ' + LIM + '. Use os filtros para achar os outros.' : '. Toque no título de uma coluna para ordenar.');
@@ -176,23 +176,45 @@ window.Expedicao = (function () {
     }).then(function () { salvando = false; registra(reg); aviso(ok); desenha(true); }).catch(function (e) { salvando = false; aviso(e.message || 'Não consegui gravar.'); desenha(true); });
   }
 
-  // ---------- paletes criados ----------
-  var aberto = null, fDia = '', nfTxt = '';
+  // ---------- paletes ----------
+  var aberto = null, P = {de:'', ate:'', cod:'', lote:''}, nfTxt = '';
   function ativos(l) { return l.filter(function (p) { return p.status !== 'desfeito'; }); }
   function chipSt(p) { return '<span class="chip ' + ST[p.status][1] + '">' + ST[p.status][0] + (p.nf ? ' · NF ' + esc(p.nf) : '') + '</span>'; }
+  // busca: período, código de expedição e lote (parte do lote serve; vários separados por ; ou ,)
+  var LIMP = 60;
+  function termos(t) { return t.toLowerCase().split(/[;,\n]/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function achados(p, ts) { return p.itens.filter(function (i) { var l = i.lote.toLowerCase(); return ts.some(function (t) { return l.indexOf(t) >= 0; }); }); }
+  function busca() {
+    var cod = P.cod.trim().toUpperCase().replace(/^.*#/, ''), ts = termos(P.lote);
+    return S().paletes.filter(function (p) { var d = iso(p.data); return (!P.de || d >= P.de) && (!P.ate || d <= P.ate) && (!cod || p.id.indexOf(cod) >= 0) && (!ts.length || achados(p, ts).length > 0); })
+      .sort(function (a, b) { var x = iso(a.data) + a.hora + a.id, y = iso(b.data) + b.hora + b.id; return x < y ? 1 : -1; });
+  }
   function telaPaletes() {
-    var g = {}, l = S().paletes.slice().sort(function (a, b) { var x = iso(a.data) + a.hora + a.id, y = iso(b.data) + b.hora + b.id; return x < y ? 1 : -1; });
-    l.forEach(function (p) { var d = iso(p.data); if (!fDia || d === fDia) (g[d] = g[d] || []).push(p); });
-    $('exp').innerHTML = '<div class="col" style="height:100%"><div class="fx sp"><h1>Paletes criados</h1><label class="lb" style="flex-direction:row;align-items:center;gap:8px">Dia<input class="in" type="date" id="x-dia" style="width:170px"></label></div><div class="rol" style="flex:1;margin:0 -8px;padding:0 8px 12px">' +
-      (Object.keys(g).map(function (d) { var v = ativos(g[d]), it = [].concat.apply([], v.map(function (p) { return p.itens; }));
-        return '<div class="fx sp dia"><h2>' + esc(g[d][0].data) + ' <span class="mut sm">' + v.length + ' palete(s), ' + nPn(it.length) + ', ' + nBr(area(it)) + ' m²</span></h2>' + (v.length ? '<button class="btn2" data-dia="' + d + '">Fichas do dia em PDF</button>' : '') + '</div><div class="card">' +
-          g[d].map(function (p) { return '<div class="pal">' + qrImg(p.id) + '<div><div class="lt">' + esc(p.id) + ' ' + chipSt(p) + '</div><div class="mut sm">' + esc(p.hora) + ' · ' + nPn(p.itens.length) + (p.pedido ? ' · ' + esc(p.pedido) : '') + ' · ' + esc(p.user) + '</div><div class="sm">' + porSku(p.itens).map(function (q) { return q.q + ' × ' + esc(q.d); }).join('<br>') + '</div></div><button class="btn2" data-p="' + esc(p.id) + '">Abrir palete</button></div>'; }).join('') + '</div>'; }).join('') || '<p class="mut">Nenhum palete ' + (fDia ? 'neste dia.' : 'criado ainda.') + '</p>') + '</div></div>';
-    $('x-dia').value = fDia; $('x-dia').onchange = function () { fDia = this.value; telaPaletes(); };
-    $('exp').onclick = function (e) { var a = e.target.closest('[data-p]'), d = e.target.closest('[data-dia]'); if (a) { aberto = a.dataset.p; nfTxt = ''; desenha(true); } if (d) pdf(function () { return fichas(ativos(S().paletes).filter(function (p) { return iso(p.data) === d.dataset.dia; })); }, 'Fichas_expedicao_' + d.dataset.dia + '.pdf'); };
+    if (!$('x-pals')) {
+      $('exp').innerHTML = '<div class="col" style="height:100%"><h1>Paletes</h1><div class="fbus"><label class="lb">Data inicial<input class="in" type="date" id="x-de"></label><label class="lb">Data final<input class="in" type="date" id="x-ate"></label><label class="lb">Código de expedição<input class="in" id="x-cod" autocomplete="off" placeholder="EXP-221226-01"></label><label class="lb">Lote do painel<input class="in" id="x-lote" autocomplete="off" placeholder="3-B05-21.12.26-T2 P2.10 - 2P"></label><button class="btn2" id="x-lp">Limpar</button></div>' +
+        '<div class="fx sp"><span class="mut" id="x-nres"></span><button class="btn2" id="x-pdfs">Fichas em PDF</button></div><div class="rol" id="x-pals" style="flex:1;margin:0 -8px;padding:0 8px 12px"></div></div>';
+      [['de', 'x-de'], ['ate', 'x-ate'], ['cod', 'x-cod'], ['lote', 'x-lote']].forEach(function (c) { $(c[1]).value = P[c[0]]; $(c[1]).oninput = function () { P[c[0]] = this.value; listaPaletes(); }; });
+      $('x-lp').onclick = function () { P = {de:'', ate:'', cod:'', lote:''}; ['x-de', 'x-ate', 'x-cod', 'x-lote'].forEach(function (i) { $(i).value = ''; }); listaPaletes(); };
+      $('x-pdfs').onclick = function () { pdf(function () { return fichas(ativos(busca())); }, 'Fichas_expedicao.pdf'); };
+      $('exp').onclick = function (e) { var a = e.target.closest('[data-p]'), d = e.target.closest('[data-dia]'); if (a) { aberto = a.dataset.p; nfTxt = ''; desenha(true); } if (d) pdf(function () { return fichas(ativos(busca()).filter(function (p) { return iso(p.data) === d.dataset.dia; })); }, 'Fichas_expedicao_' + d.dataset.dia + '.pdf'); };
+    }
+    listaPaletes();
+  }
+  function listaPaletes() {
+    var g = {}, l = busca(), v = ativos(l), ts = termos(P.lote), it = [].concat.apply([], v.map(function (p) { return p.itens; })), filtro = !!(P.de || P.ate || P.cod.trim() || ts.length);
+    l.slice(0, LIMP).forEach(function (p) { var d = iso(p.data); (g[d] = g[d] || []).push(p); });
+    $('x-nres').textContent = v.length + (v.length === 1 ? ' palete' : ' paletes') + (filtro ? (v.length === 1 ? ' encontrado' : ' encontrados') : '') + ', ' + nPn(it.length) + ', ' + nBr(area(it)) + ' m²' + (l.length > v.length ? ', mais ' + (l.length - v.length) + ' desfeito(s)' : '') + (l.length > LIMP ? '. Mostrando os ' + LIMP + ' mais novos.' : '');
+    $('x-pdfs').hidden = !filtro || !v.length;
+    $('x-pals').innerHTML = Object.keys(g).map(function (d) { var va = ativos(g[d]), i2 = [].concat.apply([], va.map(function (p) { return p.itens; }));
+      return '<div class="fx sp dia"><h2>' + esc(g[d][0].data) + ' <span class="mut sm">' + va.length + ' palete(s), ' + nPn(i2.length) + '</span></h2>' + (va.length && !filtro ? '<button class="btn2" data-dia="' + d + '">Fichas do dia em PDF</button>' : '') + '</div><div class="card">' +
+        g[d].map(function (p) { var ac = ts.length ? achados(p, ts) : [];
+          return '<div class="pal">' + qrImg(p.id) + '<div><div class="lt">' + esc(p.id) + ' ' + chipSt(p) + '</div><div class="mut sm">' + esc(p.hora) + ' · ' + nPn(p.itens.length) + (p.pedido ? ' · ' + esc(p.pedido) : '') + ' · ' + esc(p.user) + '</div><div class="sm">' + porSku(p.itens).map(function (q) { return q.q + ' × ' + esc(q.d); }).join('<br>') + '</div>' +
+            (ac.length ? '<div class="ach"><b>' + (ac.length === 1 ? '1 painel' : ac.length + ' painéis') + ' da busca:</b> ' + ac.map(function (x) { return '<button class="lkm" data-f="' + esc(x.k) + '" data-pf="' + esc(p.id) + '">' + esc(x.lote) + '</button>'; }).join(' ') + '</div>' : '') + '</div><button class="btn2" data-p="' + esc(p.id) + '">Abrir palete</button></div>'; }).join('') + '</div>'; }).join('') || '<p class="mut">' + (filtro ? 'Nenhum palete encontrado com essa busca.' : 'Nenhum palete criado ainda.') + '</p>';
+    $('x-pals').onclick = function (e) { var f = e.target.closest('[data-f]'); if (f) ficha(f.dataset.f, S().paletes.filter(function (p) { return p.id === f.dataset.pf; })[0]); };
   }
   function telaPalete(el, id, leitura, voltar) {
     var p = S().paletes.filter(function (q) { return q.id === id; })[0], volta = '<button class="btn2" data-a="volta">' + (leitura ? 'Fechar' : '← Voltar') + '</button>', corpo;
-    if (!p) corpo = volta + '<h1 style="margin-top:12px">Palete ' + esc(id) + ' não encontrado</h1><p class="mut">Confira o QR code ou procure em Paletes criados.</p>';
+    if (!p) corpo = volta + '<h1 style="margin-top:12px">Palete ' + esc(id) + ' não encontrado</h1><p class="mut">Confira o QR code ou procure em Paletes.</p>';
     else corpo = '<div class="fx">' + volta + '<h1>' + esc(p.id) + '</h1>' + chipSt(p) + '</div><div class="mut" style="margin-top:6px">Fechado em ' + esc(p.data) + ' às ' + esc(p.hora) + ' por ' + esc(p.user) + ' · ' + nPn(p.itens.length) + ' · ' + nBr(area(p.itens)) + ' m²' + (p.pedido ? ' · ' + esc(p.pedido) : '') + '</div>' +
       '<div class="det"><div><div class="card qr">' + qrImg(p.id) + '<div class="mut sm">Leia com a câmera para abrir esta lista</div></div><div class="acoes"><button class="btn" data-a="ficha">Ficha para o Faturamento (PDF)</button><button class="btn2" data-a="etq">Etiqueta do palete (PDF)</button><button class="btn2" data-a="copiar">Copiar números dos lotes</button>' +
       (p.status === 'fechado' && !leitura ? '<label class="lb">Número da NF<input class="in" id="x-nf" inputmode="numeric" maxlength="20" autocomplete="off"></label><button class="btn2" data-a="nf">Marcar como faturado</button><button class="btn2 del" data-a="desf">Desfazer palete</button>' : '') + '</div></div>' +
