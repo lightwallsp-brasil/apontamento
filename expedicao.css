@@ -60,3 +60,4 @@ nav .navt:first-child{margin-top:-16px}
 .pnh{position:sticky;top:0;z-index:1;background:#f2f5f9;color:#4a5b70}
 .pnt .th,.pnt .td{padding-left:8px;padding-right:8px}.pnt .th{letter-spacing:.02em}
 .trc{border:1px solid #cbd8e8;background:#f3f7fc;color:#1a5ca6;border-radius:8px;padding:5px 8px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.pnc .td{padding-top:6px;padding-bottom:6px}
