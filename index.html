@@ -417,9 +417,9 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
         <div style="display:flex;flex-direction:column;gap:6px"><span style="font-size:12px;font-weight:700;letter-spacing:.18em;color:#2b7be0">LIGHTWALL · FÁBRICA RIO CLARO</span><h1 style="margin:0;font-size:24px">Apontamento de produção</h1></div>
         <sc-if value="{{gWait}}" hint-placeholder-val="{{true}}"><span style="font-size:15px;color:#4a5b70">{{gMsg}}</span></sc-if>
         <sc-if value="{{gSignin}}" hint-placeholder-val="{{false}}">
-          <span style="font-size:14px;color:#4a5b70">Conecte este aparelho uma única vez com a conta do aparelho. Depois, cada pessoa entra com o próprio usuário e senha do app.</span>
-          <label class="lb" style="text-align:left">E-mail do aparelho<input class="in" type="email" value="{{dev.email}}" onChange="{{setDevEmail}}" autocomplete="username"></label>
-          <label class="lb" style="text-align:left">Senha do aparelho<input class="in" type="password" value="{{dev.pass}}" onChange="{{setDevPass}}" autocomplete="current-password"></label>
+          <span style="font-size:14px;color:#4a5b70"><b>Passo único por aparelho.</b> Use a conta do aparelho (a mesma para todos os tablets, ex.: tablets@…), <b>não</b> o seu usuário. O seu usuário e senha você usa na tela seguinte, em Produção ou Admin.</span>
+          <label class="lb" style="text-align:left">E-mail da conta do aparelho<input class="in" type="email" value="{{dev.email}}" onChange="{{setDevEmail}}" autocomplete="username"></label>
+          <label class="lb" style="text-align:left">Senha da conta do aparelho<input class="in" type="password" value="{{dev.pass}}" onChange="{{setDevPass}}" autocomplete="current-password"></label>
           <sc-if value="{{hasSignErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{gSignErr}}</span></sc-if>
           <button class="btn" style="min-height:52px;font-size:16px" onClick="{{entrarMs}}">Conectar este aparelho</button>
         </sc-if>

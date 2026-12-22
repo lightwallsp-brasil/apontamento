@@ -301,7 +301,7 @@ function getToken(){
 function devSignIn(email, pass){
   CL.err = ''; CL.phase = 'loading'; CL.msg = 'Conectando o aparelho…'; refreshUI();
   return authFetch('password', {email:String(email || '').trim(), password:pass}).then(function(){ cloudStart(); })
-    .catch(function(e){ CL.phase = 'signin'; CL.err = /invalid/i.test(e.message) ? 'E-mail ou senha do aparelho incorretos.' : (e.message || String(e)); refreshUI(); });
+    .catch(function(e){ CL.phase = 'signin'; CL.err = /invalid/i.test(e.message) ? 'E-mail ou senha da conta do aparelho incorretos. Aqui não é o seu usuário do app: use a conta do aparelho (ex.: tablets@…).' : (e.message || String(e)); refreshUI(); });
 }
 function signIn(){ sesSet(null); CL.ready = false; CL.phase = 'signin'; CL.err = ''; clearTimeout(POLL_T); refreshUI(); }
 
@@ -1107,7 +1107,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.1'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
