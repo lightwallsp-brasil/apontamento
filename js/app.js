@@ -97,6 +97,29 @@ function telaPaineis(s, self){
     rows:l.map(function(r){ return {data:r.d, turno:'T' + r.t, bat:pad(r.b), sku:r.id || '—', desc:r.desc, q:r.q, ok:r.ok, ref:r.ref, ou:r.ou, pe:r.pe,
       trs:r.ord.map(function(id){ var t = tById[id]; return {l:(t ? 'Traço ' + pad(t.n) + (t.data !== r.d ? ' de ' + t.data.slice(0, 5) : '') : 'Traço sincronizando') + ' (' + r.tr[id] + ')', open:function(){ if (t) self.up(function(n){ n.modal = 'traco'; n.mTid = t.id; }); }}; })}; })};
 }
+// Tela Insumos: consumo dos traços (quantidade + ajuste), pela data do traço. O traço que encheu mais de uma bateria ou SKU é rateado pelos painéis.
+function telaInsumos(s, self){
+  var uniq = function(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); }, n0 = function(x){ var q = num(String(x === undefined || x === null ? '' : x).replace('\u2212', '-').replace(/\s/g, '')); return isNaN(q) ? 0 : q; };
+  var fmt = function(x){ return (Math.round(x * 100) / 100 || 0).toLocaleString('pt-BR', {maximumFractionDigits:2}); };
+  var uso = {}, tot = {}; // uso[traço] = painéis por bateria e SKU
+  s.ciclos.forEach(function(c){ c.pos.forEach(function(x){ if (!injetado(x)) return; var id = (c.sku || [])[x.p - 1] || '', u = uso[x.traco] || (uso[x.traco] = {}), k = c.id + '|' + id; (u[k] || (u[k] = {c:c, id:id, n:0})).n++; tot[x.traco] = (tot[x.traco] || 0) + 1; }); });
+  var P = []; s.tracos.forEach(function(t){ var u = uso[t.id], b = {t:t, d:t.data, tu:'' + t.turno};
+    if (!u) { P.push(Object.assign({c:null, b:'', id:'', n:0, fr:1}, b)); return; }
+    Object.keys(u).forEach(function(k){ P.push(Object.assign({c:u[k].c, b:'' + u[k].c.num, id:u[k].id, n:u[k].n, fr:u[k].n / tot[t.id]}, b)); }); });
+  var dias = uniq(P.map(function(r){ return r.d; })).sort(function(a, b){ return dnum(b) - dnum(a); }), F = s.fi, data = F.data === null ? (dias[0] || '') : F.data; // abre no último dia com traço
+  var l = P.filter(function(r){ return (!data || r.d === data) && (!F.turno || r.tu === F.turno) && (!F.bat || r.b === F.bat) && (!F.sku || r.id === F.sku); });
+  var ts = uniq(l.map(function(r){ return r.t; })), np = l.reduce(function(a, r){ return a + r.n; }, 0), g = {}, ord = [];
+  l.forEach(function(r){ var k = r.d + '|' + r.tu + '|' + (r.c ? r.c.id : '') + '|' + r.id, o = g[k]; if (!o) { o = g[k] = {r:r, n:0, ts:0, v:{}}; ord.push(o); } o.n += r.n; o.ts++; INS.forEach(function(i){ o.v[i.k] = (o.v[i.k] || 0) + (n0((r.t.ins || {})[i.k]) + n0((r.t.aj || {})[i.k])) * r.fr; }); });
+  ord.sort(function(a, b){ a = a.r; b = b.r; return dnum(b.d) - dnum(a.d) || a.tu - b.tu || (a.b || 99) - (b.b || 99) || (a.id < b.id ? -1 : 1); });
+  var set = function(k){ return function(e){ var val = e.target.value; self.up(function(n){ n.fi[k] = val; }); }; };
+  return {data:data, turno:F.turno, bat:F.bat, sku:F.sku, set_data:set('data'), set_turno:set('turno'), set_bat:set('bat'), set_sku:set('sku'), limpar:function(){ self.up(function(n){ n.fi = {data:null, turno:'', bat:'', sku:''}; }); },
+    dias:dias.map(function(d){ return {v:d, l:d}; }), bats:uniq(P.map(function(r){ return r.b; })).filter(Boolean).sort(function(a, b){ return a - b; }).map(function(b){ return {v:b, l:'Bateria ' + pad(b)}; }),
+    skus:uniq(P.map(function(r){ return r.id; })).filter(Boolean).sort().map(function(k){ return {v:k, l:k + ' · ' + (skuF(k) || {d:''}).d}; }),
+    tem:!!l.length, vazio:!l.length, total:ts.length + ' traço(s) · ' + milhar(np) + ' painéis',
+    res:INS.map(function(i){ var q = 0, a = 0; l.forEach(function(r){ q += n0((r.t.ins || {})[i.k]) * r.fr; a += n0((r.t.aj || {})[i.k]) * r.fr; }); var f = ts.filter(function(t){ return isNaN(num((t.ins || {})[i.k])); }).length;
+      return {l:i.l, u:i.u, q:fmt(q), a:(a > 0 ? '+' : '') + fmt(a), t:fmt(q + a), mp:np ? ((q + a) / np).toLocaleString('pt-BR', {maximumFractionDigits:3}) : '—', f:f, stF:'text-align:right;' + (f ? 'color:#8a5a00;font-weight:700;background:#fff4d6' : '')}; }),
+    rows:ord.map(function(o){ var r = o.r, k = skuF(r.id), w = {data:r.d, turno:'T' + r.tu, bat:r.c ? pad(r.b) : '—', sku:r.c ? r.id || '—' : 'Sem bateria', desc:r.c ? (k ? k.d : 'SKU não informado') : 'traço não aplicado', n:o.n, nt:o.ts}; INS.forEach(function(i){ w[i.k] = fmt(o.v[i.k]); }); return w; })};
+}
 function temLote(c){ return ['Etiquetas pendentes','Aguardando final','Concluída','Exportada'].indexOf(c.status) >= 0; }
 var CAP = {75:11, 90:10, 95:10, 120:8};
 function capOf(esp){ return CAP[espN(esp)] || 10; }
@@ -174,7 +197,7 @@ function initState(){
   var users = [['admin','Eduardo','Administrador','18/12 16:20'],['montagem.t1','Montagem · turno 1','Montagem','18/12 05:02'],['montagem.t2','Montagem · turno 2','Montagem','17/12 15:58'],['injecao.t1','Injeção · turno 1','Injeção','18/12 05:40'],['injecao.t2','Injeção · turno 2','Injeção','17/12 16:30'],['qualidade.t1','Qualidade · turno 1','Qualidade','18/12 14:35'],['qualidade.t2','Qualidade · turno 2','Qualidade','18/12 00:55'],['qualidade.final','Inspeção final','Inspeção Final','18/12 15:25']].map(function(u){ return {login:u[0], nome:u[1], perfil:u[2], ultimo:u[3], ativo:true}; });
   var acc = [{d:D0, h:'05:02', u:'montagem.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'05:40', u:'injecao.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'14:35', u:'qualidade.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'16:20', u:'admin', onde:'Acesso', t:'Entrou no Admin'}];
   return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', expTab:'exped', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, dfE:{per:'mes', ini:'', fim:'', mod:'', sku:'', cli:'', sit:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
-    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, f:{data:'', turno:'', status:'', bat:'', sit:''}};
+    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, fi:{data:null, turno:'', bat:'', sku:''}, f:{data:'', turno:'', status:'', bat:'', sit:''}};
 }
 // Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
 var CURA_MIN = 8 * 60;
@@ -539,18 +562,18 @@ class Component extends DCLogic {
     var navItem = function(k, label, cnt){ var on = k === sc && !(s.nbOpen && k === 'montagem');
       return {label:label, count:cnt,
         style:'display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;text-align:left;' + (on ? 'background:linear-gradient(180deg,#2b7be0,#1a5ca6);color:#fff;box-shadow:0 4px 12px rgba(26,92,166,.28)' : 'background:transparent;color:#24384f'),
-        badge:'min-width:22px;text-align:center;border-radius:999px;padding:2px 6px;font-size:12px;' + (on ? 'background:#fff;color:#1d5fa0' : 'background:#e6ebf1;color:#33475e'),
+        badge:(cnt === '' ? 'display:none;' : '') + 'min-width:22px;text-align:center;border-radius:999px;padding:2px 6px;font-size:12px;' + (on ? 'background:#fff;color:#1d5fa0' : 'background:#e6ebf1;color:#33475e'),
         go:function(){ self.up(function(n){ n.screen = k; n.sel = []; n.focus = null; n.draft = null; n.modal = null; n.nbOpen = false; n.tab = 'vis'; n.page = 0; var stp = STEPS[k]; var f = stp ? n.ciclos.find(function(c){ return stp.indexOf(c.status) >= 0; }) : null; n.selId = f ? f.id : null; }); }}; };
     var v = {clock:hoje() + ' ' + hhmm(), turnoNow:turnoAgora(), delBtnLbl:isAdmU ? 'Excluir bateria' : 'Excluir bateria (admin)'};
     v.nav = [['montagem','Montagem'],['injecao','Injeção'],['vd','Inspeção V/D'],['final','Inspeção Final']].map(function(d){ return navItem(d[0], d[1], s.ciclos.filter(function(c){ return STEPS[d[0]].indexOf(c.status) >= 0; }).length); });
-    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === hoje() ? c.pos.filter(injetado).length : 0); }, 0))];
+    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === hoje() ? c.pos.filter(injetado).length : 0); }, 0)), navItem('insumos', 'Insumos', '')];
     v.cards = isStep ? s.ciclos.filter(function(c){ return st.indexOf(c.status) >= 0; }).map(function(c){
       var on = cur && c.id === cur.id;
       return {title:'Bateria ' + pad(c.num), status:c.status, chip:chip(c.status).replace('align-self:flex-start;', ''),
         style:'display:flex;align-items:center;gap:8px;white-space:nowrap;padding:0 12px;min-height:44px;border-radius:10px;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;color:#13263f;background:#fff;' + (on ? 'border:2px solid #1d5fa0' : 'border:1px solid #e6ebf1'),
         pick:function(){ self.up(function(n){ n.etqP = 0; n.selId = c.id; n.sel = []; n.focus = null; n.draft = null; n.nbOpen = false; n.tab = 'vis'; }); }};
     }) : [];
-    Object.assign(v, {isStep:isStep, isList:!isStep && sc !== 'paineis', isPnl:sc === 'paineis', pn:sc === 'paineis' ? telaPaineis(s, self) : {}, isExport:sc === 'export', isTracos:sc === 'tracos', noCards:isStep && v.cards.length === 0, isMont:sc === 'montagem', defs:DEFS, letters:LET.split(''),
+    Object.assign(v, {isStep:isStep, isList:!isStep && sc !== 'paineis' && sc !== 'insumos', isIns:sc === 'insumos', ip:sc === 'insumos' ? telaInsumos(s, self) : {}, isPnl:sc === 'paineis', pn:sc === 'paineis' ? telaPaineis(s, self) : {}, isExport:sc === 'export', isTracos:sc === 'tracos', noCards:isStep && v.cards.length === 0, isMont:sc === 'montagem', defs:DEFS, letters:LET.split(''),
       listTitle:{montagem:'Em montagem', injecao:'Prontas e em injeção', vd:'Em cura e em inspeção', final:'Aguardando inspeção final'}[sc] || '',
       toast:s.toast, hasToast:!!s.toast, draft:s.draft || {}, nb:s.nb, tempIn:s.tempIn, f:s.f,
       pals:[], legend:[], tracoChips:[], focus:{}, dimPals:[], dispBtns:[], insRows:[]});
@@ -1159,7 +1182,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.5.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.6.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
