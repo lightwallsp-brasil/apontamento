@@ -211,7 +211,7 @@ function download(name, data, mime){
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 function stamp(){ var d = new Date(); return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()); }
-function dObj(br){ if (!br) return null; var a = br.split('/'); return new Date(Date.UTC(+a[2], +a[1] - 1, +a[0])); }
+function dObj(br){ if (!br) return null; var a = br.split('/'); return {t:'n', v:Date.UTC(+a[2], +a[1] - 1, +a[0]) / 86400000 + 25569, z:'dd/mm/yyyy'}; }
 function ymd(br){ var a = br.split('/'); return a[2] + a[1] + a[0]; }
 function hObj(h){ if (!h) return null; var a = h.split(':'); return {t:'n', v:(Number(a[0]) * 60 + Number(a[1])) / 1440, z:'hh:mm'}; }
 function nOrNull(x){ var v = num(x); return isNaN(v) ? null : v; }
@@ -244,7 +244,7 @@ function bdRows(ciclos, tracos){
 }
 function sheetOf(H, rows){
   var X = window.XLSX, aoa = [H].concat(rows.map(function(r){ return r.map(function(v){ return v && v.t === 'n' ? v.v : v; }); }));
-  var ws = X.utils.aoa_to_sheet(aoa, {cellDates:true});
+  var ws = X.utils.aoa_to_sheet(aoa);
   rows.forEach(function(r, ri){ r.forEach(function(v, ci){ var ref = X.utils.encode_cell({r:ri + 1, c:ci}), cell = ws[ref]; if (!cell) return;
     if (v instanceof Date) cell.z = 'dd/mm/yyyy'; else if (v && v.t === 'n') cell.z = v.z; else if (typeof v === 'number' && /TAXA/.test(H[ci])) cell.z = '0.0%'; }); });
   ws['!cols'] = H.map(function(h){ return {wch:Math.max(10, Math.min(34, h.length + 2))}; });
@@ -256,7 +256,7 @@ function exportXlsx(ciclos, tracos, tag){
   X.utils.book_append_sheet(wb, sheetOf(H_BAT, R.B), 'BATERIA');
   X.utils.book_append_sheet(wb, sheetOf(H_FAL, R.F), 'FALHAS');
   X.utils.book_append_sheet(wb, sheetOf(H_TRA, R.T), 'TRAÇO');
-  var out = X.write(wb, {bookType:'xlsx', type:'array', cellDates:true});
+  var out = X.write(wb, {bookType:'xlsx', type:'array'});
   var d0 = new Date(); download('BD_apontamento_' + d0.getFullYear() + '-' + pad(d0.getMonth() + 1) + '-' + pad(d0.getDate()) + '_' + pad(d0.getHours()) + pad(d0.getMinutes()) + pad(d0.getSeconds()) + (tag === 'completo' ? '_completo' : '') + '.xlsx', out, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   return {b:R.B.length, f:R.F.length, t:R.T.length};
 }
@@ -1110,7 +1110,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.6'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.7'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
