@@ -281,6 +281,108 @@ window.Expedicao = (function () {
     return d;
   }
 
+  // ---------- exportação (Excel próprio da Expedição) ----------
+  var SITX = {fechado:'Aguardando faturamento', faturado:'Faturado', desfeito:'Desfeito'};
+  var H_PAL = ['CÓDIGO EXPEDIÇÃO', 'DATA EXPEDIÇÃO', 'HORA', 'FÁBRICA', 'CLIENTE / PEDIDO', 'QTD PAINÉIS', 'CAPACIDADE DO PALETE', 'M²', 'MODELO', 'PRODUTOS', 'SITUAÇÃO', 'NF', 'DATA FATURAMENTO', 'MONTADO POR', 'FATURADO POR'];
+  var H_PNL = ['CÓDIGO EXPEDIÇÃO', 'DATA EXPEDIÇÃO', 'POSIÇÃO NO PALETE', 'LOTE DO PAINEL', 'SKU', 'PRODUTO', 'MODELO', 'M²', 'DATA INJEÇÃO', 'TURNO INJEÇÃO', 'BATERIA', 'RESULTADO INSPEÇÃO', 'FÁBRICA', 'CLIENTE / PEDIDO', 'SITUAÇÃO', 'NF', 'DATA FATURAMENTO'];
+  function marca(p) { return p.status + '|' + (p.nf || ''); } // o que já saiu no Excel; se o palete muda, volta a ficar pendente
+  function pendente(p) { return p.ex !== marca(p) && !(p.status === 'desfeito' && !p.ex); }
+  function exportaveis(s) { return {pend:s.paletes.filter(pendente).length, tot:s.paletes.length}; }
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function linhasExp(l) {
+    var A = [], B = [];
+    l.slice().sort(function (a, b) { return a.id.slice(8, 10) + a.id.slice(6, 8) + a.id.slice(4, 6) + a.id < b.id.slice(8, 10) + b.id.slice(6, 8) + b.id.slice(4, 6) + b.id ? -1 : 1; }).forEach(function (p) {
+      var mods = []; p.itens.forEach(function (i) { if (mods.indexOf(i.modelo) < 0) mods.push(i.modelo); });
+      A.push([p.id, dObj(p.data), hObj(p.hora), FAB, p.pedido || null, p.itens.length, p.meta || null, r2(area(p.itens)), mods.join(' + '), porSku(p.itens).map(function (g) { return g.q + ' x ' + g.d; }).join('; '), SITX[p.status], p.nf || null, dObj(p.fatD), p.user || null, p.fatU || null]);
+      p.itens.forEach(function (i, j) { B.push([p.id, dObj(p.data), j + 1, i.lote, i.sku || null, i.desc, i.modelo, i.m2, dObj(i.data), Number(i.turno) || null, i.bat, i.res, FAB, p.pedido || null, SITX[p.status], p.nf || null, dObj(p.fatD)]); });
+    });
+    return {A:A, B:B};
+  }
+  // grava a marca só se o palete continua como saiu no arquivo; assim não apaga um faturamento feito ao mesmo tempo em outro aparelho
+  function marcaExportados(l) {
+    var fila = l.slice(), falha = 0;
+    function um() { var p = fila.shift(); if (!p) return Promise.resolve();
+      var novo = Object.assign({}, p, {ex:marca(p)});
+      return api('PATCH', TB.pal + '?id=eq.' + encodeURIComponent(p.id) + '&' + encodeURIComponent('dados->>status') + '=eq.' + p.status + '&' + encodeURIComponent('dados->>nf') + '=eq.' + encodeURIComponent(p.nf || ''), {dados:novo}, 'return=representation')
+        .then(function (r) { if (r && r.length) poe(novo); else falha++; }, function () { falha++; }).then(um); }
+    return Promise.all([um(), um(), um(), um()]).then(function () { return falha; });
+  }
+  function exportar(todos) {
+    if (salvando) return; if (!window.XLSX) return aviso('A biblioteca de Excel não carregou.');
+    salvando = true; aviso('Gerando o Excel da expedição…');
+    atualiza().then(function () {
+      var l = S().paletes.filter(function (p) { return todos || pendente(p); }); if (!l.length) throw new Error('Nenhum palete novo para exportar.');
+      var X = window.XLSX, wb = X.utils.book_new(), r = linhasExp(l), d = new Date();
+      X.utils.book_append_sheet(wb, sheetOf(H_PAL, r.A), 'PALETES'); X.utils.book_append_sheet(wb, sheetOf(H_PNL, r.B), 'PAINEIS');
+      download('BD_expedicao_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds()) + (todos ? '_completo' : '') + '.xlsx', X.write(wb, {bookType:'xlsx', type:'array'}), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      registra('Exportou o Excel ' + (todos ? 'completo ' : '') + 'da expedição: ' + r.A.length + ' palete(s) e ' + nPn(r.B.length));
+      return marcaExportados(l.filter(pendente)).then(function (f) { aviso('Excel gerado: ' + r.A.length + ' palete(s) e ' + nPn(r.B.length) + '.' + (f ? ' ' + f + ' palete(s) continua(m) pendente(s) e sai(em) de novo na próxima.' : '')); });
+    }).then(function () { salvando = false; }, function (e) { salvando = false; aviso(e.message || 'Não consegui exportar.'); });
+  }
+
+  // ---------- indicadores no Admin (usa os gráficos do painel administrativo) ----------
+  var META_M2 = 25000; // meta mensal do quadro "Expedição acumulada (m²)" da Logística, nov/2026
+  function isoHoje(n) { var d = new Date(); d.setDate(d.getDate() - (n || 0)); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dias(a, b) { return Math.round((Date.parse(iso(b)) - Date.parse(iso(a))) / 864e5); }
+  function mil(x) { return milhar(nBr(x, 0)); }
+  function painel(v, G) {
+    var s = S(), D = s.dfE, XF = G.XF, hj = isoHoje(), am = hj.slice(0, 7);
+    var L = []; ativos(s.paletes).forEach(function (p) { p.itens.forEach(function (i) { L.push({pal:p.id, p:p, day:p.data, sit:p.status === 'faturado' ? 'Faturado' : 'Aguardando faturamento', cli:p.pedido || 'Não informado', sku:i.sku || '', desc:i.desc, mod:i.modelo, m2:i.m2 || 0, inj:i.data}); }); });
+    var DIM = ['mod', 'sku', 'cli', 'sit'], todosD = G.uniq(L.map(function (r) { return r.day; })).sort(function (a, b) { return dnum(a) - dnum(b); });
+    var noPer = function (br) { var d = iso(br); return D.per === 'hoje' ? d === hj : D.per === 'ontem' ? d === isoHoje(1) : D.per === '7' ? d > isoHoje(7) && d <= hj : D.per === 'mes' ? d.slice(0, 7) === am : D.per === 'pers' ? (!D.ini || d >= iso(D.ini)) && (!D.fim || d <= iso(D.fim)) : true; };
+    var fil = function (r) { return DIM.every(function (k) { return !D[k] || r[k] === D[k]; }); };
+    var B = L.filter(function (r) { return noPer(r.day) && fil(r); });
+    var F = function (ex) { return B.filter(function (r) { return !XF || XF.k === ex || r[XF.k] === XF.v; }); };
+    var pals = function (a) { return G.uniq(a.map(function (r) { return r.pal; })); }, m2 = function (a) { return a.reduce(function (t, r) { return t + r.m2; }, 0); }, qual = function (k, x) { return function (r) { return r[k] === x; }; };
+    var soma = function (a, k) { var o = {}; a.forEach(function (r) { o[r[k]] = (o[r[k]] || 0) + r.m2; }); return Object.keys(o).map(function (x) { return [x, o[x]]; }).sort(function (x, y) { return y[1] - x[1]; }); };
+    // filtros
+    var set = function (k) { return function (e) { var val = e.target.value; app().up(function (n) { n.dfE[k] = val; n.tPage = 0; if (k === 'per' && val !== 'pers') { n.dfE.ini = ''; n.dfE.fim = ''; } }); }; };
+    var sl = function (k, label, opts, dis) { return {label:label, val:D[k] || '', opts:opts, dis:!!dis, st:D[k] && k !== 'per' ? 'border-color:#1d5fa0;background:#eef5fd;font-weight:600' : '', set:set(k)}; };
+    var dO = todosD.map(function (d) { return {v:d, l:d}; }), skuL = {}; L.forEach(function (r) { skuL[r.sku] = r.desc; });
+    v.slicers = [sl('per', 'Período', [{v:'hoje', l:'Hoje'}, {v:'ontem', l:'Ontem'}, {v:'7', l:'Últimos 7 dias'}, {v:'mes', l:'Este mês'}, {v:'tudo', l:'Tudo'}, {v:'pers', l:'Personalizado'}]),
+      sl('ini', 'De', G.O(dO, 'Início'), D.per !== 'pers'), sl('fim', 'Até', G.O(dO.slice().reverse(), 'Fim'), D.per !== 'pers'), sl('mod', 'Tipo de painel', G.O(G.uniq(L.map(function (r) { return r.mod; })).sort())),
+      sl('sku', 'Produto', G.O(Object.keys(skuL).filter(Boolean).sort().map(function (k) { return {v:k, l:k + ' · ' + skuL[k]}; }))), sl('cli', 'Cliente ou pedido', G.O(G.uniq(L.map(function (r) { return r.cli; })).sort())), sl('sit', 'Situação', G.O(['Aguardando faturamento', 'Faturado'], 'Todas'))];
+    v.nFiltros = DIM.filter(function (k) { return D[k]; }).length + (D.per !== 'mes' ? 1 : 0) + (XF ? 1 : 0); v.semFiltro = !v.nFiltros;
+    v.limparF = function () { app().up(function (n) { n.dfE = {per:'mes', ini:'', fim:'', mod:'', sku:'', cli:'', sit:''}; n.xf = null; n.tPage = 0; }); };
+    var dP = G.uniq(B.map(function (r) { return r.day; })).sort(function (a, b) { return dnum(a) - dnum(b); });
+    v.pgScope = dP.length ? 'Período: ' + dP[0].slice(0, 5) + (dP.length > 1 ? ' a ' + dP[dP.length - 1].slice(0, 5) : '') + ' · ' + dP.length + ' dia(s) com palete' : 'Nenhum palete no período';
+    // indicadores
+    var A = F(null), P1 = pals(A), pm = {}; A.forEach(function (r) { pm[r.pal] = r.p; }); var pl = P1.map(function (i) { return pm[i]; }), fat = A.filter(qual('sit', 'Faturado')), agu = A.filter(qual('sit', 'Aguardando faturamento'));
+    var nd = G.uniq(A.map(function (r) { return r.day; })).length, inc = pl.filter(function (p) { return p.itens.length < p.meta; }).length, tc = A.reduce(function (t, r) { return t + dias(r.inj, r.day); }, 0), pf = pl.filter(function (p) { return p.status === 'faturado' && p.fatD; }), tf = pf.reduce(function (t, p) { return t + dias(p.data, p.fatD); }, 0);
+    var onde = ondeEsta(s), est = paineis(s).filter(function (x) { return x.res === 'Aprovado' && !onde[x.k] && (!D.mod || x.modelo === D.mod) && (!D.sku || x.sku === D.sku); });
+    var VERDE = '#3d9a68', AMAR = '#d9a400', AZUL = '#2370cd';
+    // acumulado do mês: conta o que tem NF, na data do faturamento, como no quadro da Logística
+    var mes = D.per === 'pers' && (D.fim || D.ini) ? iso(D.fim || D.ini).slice(0, 7) : D.per === 'ontem' ? isoHoje(1).slice(0, 7) : am, mt = mes.split('-'), ult = new Date(+mt[0], +mt[1], 0).getDate(), ate = mes === am ? Number(hj.slice(8)) : ult, porD = {}, ac = 0;
+    L.filter(fil).forEach(function (r) { if (r.sit !== 'Faturado' || !r.p.fatD || iso(r.p.fatD).slice(0, 7) !== mes) return; var d = Number(r.p.fatD.slice(0, 2)); porD[d] = (porD[d] || 0) + r.m2; });
+    var pts = []; for (var i = 1; i <= ate; i++) { ac += porD[i] || 0; pts.push({d:i, dia:porD[i] || 0, ac:ac}); }
+    v.kpis = [G.kpi('Paletes montados', '' + P1.length, nd ? nBr(P1.length / nd, 1) + ' por dia, em ' + nd + ' dia(s)' : 'no período'), G.kpi('Painéis em paletes', '' + A.length, P1.length ? nBr(A.length / P1.length, 1) + ' por palete · ' + inc + ' palete(s) incompleto(s)' : 'no período'),
+      G.kpi('M² em paletes', mil(m2(A)), 'm² montados no período'), G.kpi('M² faturados', mil(m2(fat)), 'm² com NF · ' + pct(m2(fat), m2(A)) + ' do montado', VERDE),
+      G.kpi('Aguardando faturamento', '' + pals(agu).length, 'palete(s) · ' + mil(m2(agu)) + ' m² sem NF', AMAR), G.kpi('Do palete à NF', pf.length ? nBr(tf / pf.length, 1) + ' dia(s)' : '—', 'média de ' + pf.length + ' palete(s) faturado(s)'),
+      G.kpi('Da injeção ao palete', A.length ? nBr(tc / A.length, 1) + ' dia(s)' : '—', 'tempo médio do painel em estoque'), G.kpi('Pronto para expedir', '' + est.length, 'painéis aprovados fora de palete, agora · ' + mil(est.reduce(function (t, x) { return t + x.m2; }, 0)) + ' m²', VERDE)];
+    // gráficos
+    var mx = Math.max(META_M2, ac) * 1.12, X = function (d) { return ult > 1 ? 3 + (d - 1) * 94 / (ult - 1) : 50; }, Y = function (y) { return 100 - y / mx * 100; };
+    var acum = G.base({title:'Expedição acumulada no mês (m²)', sub:mt[1] + '/' + mt[0] + ' · paletes com NF, pela data do faturamento · ' + mil(ac) + ' m² de ' + mil(META_M2) + ' m² (' + pct(ac, META_M2) + ' da meta)', box:G.BOX(12, 340), isLine:true, color:AZUL,
+      legend:[{label:'Acumulado', dot:'width:14px;height:3px;border-radius:2px;background:' + AZUL}, {label:'Meta do mês', dot:'width:14px;height:0;border-top:2px dashed #7b8796'}], note:'Meta de ' + mil(META_M2) + ' m² do quadro da Logística de nov/2026.'});
+    acum.pts = pts.map(function (q) { return (X(q.d) * 10).toFixed(1) + ',' + (Y(q.ac) * 2).toFixed(1); }).join(' '); acum.avgPts = '30,' + (Y(META_M2) * 2).toFixed(1) + ' 970,' + (Y(META_M2) * 2).toFixed(1);
+    acum.grid = [0, .5, 1].map(function (g) { return {label:mil(META_M2 * g), st:'position:absolute;left:0;right:0;top:' + Y(META_M2 * g) + '%;border-top:1px ' + (g ? 'dashed #e3e8ef' : 'solid #c9d2de') + ';font-size:10.5px;color:#7b8796'}; });
+    acum.dots = pts.filter(function (q) { return q.dia || q.d === ate; }).map(function (q) { return {val:q.d === ate ? mil(q.ac) : '', tip:pad(q.d) + '/' + mt[1] + ': ' + mil(q.dia) + ' m² no dia, ' + mil(q.ac) + ' m² acumulados', click:null,
+      st:'position:absolute;left:calc(' + X(q.d) + '% - 7px);top:calc(' + Y(q.ac) + '% - 7px);width:14px;height:14px;border-radius:50%;border:3px solid #fff;background:' + AZUL + ';box-shadow:0 1px 4px rgba(16,38,66,.35);padding:0', lst:'position:absolute;left:calc(' + X(q.d) + '% - 30px);width:60px;text-align:center;top:calc(' + Y(q.ac) + '% - 28px);font-size:11.5px;font-weight:700;color:#0f2238'}; });
+    acum.xl = []; for (i = 1; i <= ult; i++) acum.xl.push({label:'' + i, st:'position:absolute;left:calc(' + X(i) + '% - 12px);width:24px;text-align:center;font-size:11px;color:#566a82'});
+    var dd = F('day'), dG = dP.slice(-31), COLS2 = {'Faturado':VERDE, 'Aguardando faturamento':AMAR};
+    var porDia = G.vChart({title:'M² em paletes por dia', sub:'Pela data em que o palete foi fechado' + (dP.length > 31 ? ' · últimos 31 dias com palete' : ''), legend:G.legOf(['Faturado', 'Aguardando faturamento'], COLS2), box:G.BOX(8, 330)}, 'day', dG.map(function (d) { var q = dd.filter(qual('day', d)), f = m2(q.filter(qual('sit', 'Faturado'))), t = m2(q);
+      return {v:d, label:dG.length > 16 ? d.slice(0, 2) : d.slice(0, 5), xl:'Dia ' + d.slice(0, 5), segs:[[f, VERDE], [t - f, AMAR]], tot:t, val:mil(t), tip:d + ': ' + pals(q).length + ' palete(s), ' + nPn(q.length) + ', ' + mil(t) + ' m²'}; }), G.H);
+    var barra = function (k, title, sub, span, a, rot, lw, cor) { var t = m2(a), sm = soma(a, k).slice(0, 8); return G.hChart({title:title, sub:sub, box:G.BOX(span, 330)}, k, sm.map(function (x) { return {v:x[0], label:rot(x[0]), n:x[1], nl:mil(x[1]) + '\u00a0m²', ext:pct(x[1], t), color:cor ? cor[x[0]] : AZUL, tip:rot(x[0]) + ': ' + mil(x[1]) + ' m²'}; }), lw); };
+    var FX = [['Até 3 dias', 0, 3], ['4 a 7 dias', 4, 7], ['8 a 15 dias', 8, 15], ['16 a 30 dias', 16, 30], ['Mais de 30 dias', 31, 1e9]], es = {}; est.forEach(function (x) { es[x.sku] = (es[x.sku] || 0) + 1; }); est.forEach(function (x) { skuL[x.sku] = x.desc; });
+    var nome = function (k) { return k ? k + ' · ' + (skuL[k] || '') : 'SKU não informado'; }, id = function (x) { return x; }, hBr = hj.split('-').reverse().join('/');
+    v.charts = [acum, porDia, barra('sit', 'Situação dos paletes', 'm² no período', 4, F('sit'), function (x) { return x === 'Faturado' ? x : 'Aguardando NF'; }, 105, COLS2),
+      barra('sku', 'M² por produto', '8 produtos com mais m² em paletes', 7, F('sku'), nome, 260), barra('cli', 'M² por cliente ou pedido', '8 maiores, pelo campo preenchido na montagem do palete', 5, F('cli'), id, 150),
+      G.hChart({title:'Estoque pronto por produto', sub:'Painéis aprovados fora de palete, agora · não depende do período', box:G.BOX(7, 330)}, null, Object.keys(es).sort(function (a, b) { return es[b] - es[a]; }).slice(0, 8).map(function (k) { return {v:k, label:nome(k), n:es[k], ext:pct(es[k], est.length), color:VERDE}; }), 260),
+      G.hChart({title:'Idade do estoque pronto', sub:'Dias desde a injeção, agora', box:G.BOX(5, 330)}, null, FX.map(function (f, j) { var n = est.filter(function (x) { var d = Math.max(0, dias(x.data, hBr)); return d >= f[1] && d <= f[2]; }).length; return {v:f[0], label:f[0], n:n, ext:pct(n, est.length), color:j > 2 ? AMAR : VERDE}; }), 120),
+      G.tbl({title:'Paletes do período', sub:'Clique numa linha para ver só aquele palete nos gráficos', box:G.BOX(12)}, ['Código', 'Data', 'Hora', 'Cliente ou pedido', 'Painéis', 'm²', 'Produtos', 'Situação', 'NF', 'Montado por'], pals(F('pal')).map(function (i2) { return B.filter(qual('pal', i2))[0].p; }).sort(function (a, b) { return iso(a.data) + a.hora + a.id < iso(b.data) + b.hora + b.id ? 1 : -1; }),
+        function (p) { return [p.id, p.data.slice(0, 5), p.hora, p.pedido || '—', p.itens.length + ' de ' + p.meta, nBr(area(p.itens)), porSku(p.itens).map(function (g) { return g.q + ' × ' + g.d; }).join('; '), SITX[p.status], p.nf || '—', p.user]; },
+        function (p) { return {go:G.pick('pal', p.id, 'Palete ' + p.id), on:XF && XF.k === 'pal' && XF.v === p.id}; })];
+  }
+
   // ---------- telas ----------
   var vis = '', refs = [], ass = '', marcado = false;
   // a sincronização troca os objetos a cada poucos segundos; só redesenha quando o conteúdo mudou de verdade
@@ -310,5 +412,5 @@ window.Expedicao = (function () {
   window.addEventListener('hashchange', function () { desenha(true); });
   ['exp', 'exp-qr', 'exp-dlg'].forEach(function (i) { $(i).className = 'ex'; });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') $('exp-dlg').hidden = true; });
-  return {agenda:agenda, lista:function () { aberto = null; desenha(true); }, nDisp:nDisp, nPal:nPal};
+  return {agenda:agenda, lista:function () { aberto = null; desenha(true); }, nDisp:nDisp, nPal:nPal, painel:painel, exportar:exportar, exportaveis:exportaveis};
 })();

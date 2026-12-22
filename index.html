@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.3.0">
+<link rel="stylesheet" href="expedicao.css?v=3.4.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -681,13 +681,20 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Traços</span><b style="font-size:26px">{{dd.nTra}}</b></div>
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12.5px;color:#4a5b70;font-weight:600">Última sincronização</span><b style="font-size:26px">{{dd.size}}</b></div>
           </div>
-          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px">
               <h2 style="margin:0;font-size:17px">Exportar para a BD_Operacional</h2>
               <span style="font-size:13px;color:#4a5b70">Gera um Excel com as abas BATERIA, FALHAS e TRAÇO, com todas as colunas na mesma ordem da BD. Copie as linhas e cole no fim de cada tabela.</span>
               <button class="btn" onClick="{{expPend}}" disabled="{{noPend}}">Exportar concluídas ({{dd.nPend}})</button>
               <button class="btn2" onClick="{{expAll}}" disabled="{{noAll}}">Exportar tudo de novo (concluídas e já exportadas)</button>
               <span style="font-size:12px;color:#5d6d80">“Exportar concluídas” marca as baterias como Exportada. As colunas que na BD são fórmula já vêm com o valor calculado.</span>
+            </div>
+            <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px">
+              <h2 style="margin:0;font-size:17px">Exportar dados da expedição</h2>
+              <span style="font-size:13px;color:#4a5b70">Gera um Excel separado, com as abas PALETES e PAINEIS. Salve na pasta Logistica › 01 - Expedição › Exportacoes_Apontamento. O Consolidado_Expedicao junta todos os arquivos.</span>
+              <button class="btn" onClick="{{expExp}}" disabled="{{noPalP}}">Exportar dados da expedição ({{dd.nPalP}})</button>
+              <button class="btn2" onClick="{{expExpAll}}" disabled="{{noPal}}">Exportar tudo de novo ({{dd.nPal}} paletes)</button>
+              <span style="font-size:12px;color:#5d6d80">O primeiro botão leva só os paletes novos ou que mudaram (faturados ou desfeitos) desde a última exportação.</span>
             </div>
             <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:18px;display:flex;flex-direction:column;gap:10px">
               <h2 style="margin:0;font-size:17px">Cópia de segurança</h2>
@@ -908,13 +915,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.3.0"></script>
-<script src="js/xlsx.mini.min.js?v=3.3.0"></script>
-<script src="config.js?v=3.3.0"></script>
-<script src="js/runtime.js?v=3.3.0"></script>
-<script src="js/app.js?v=3.3.0"></script>
-<script src="js/qrcode.js?v=3.3.0"></script>
-<script src="js/expedicao.js?v=3.3.0"></script>
+<script src="js/morphdom.min.js?v=3.4.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.4.0"></script>
+<script src="config.js?v=3.4.0"></script>
+<script src="js/runtime.js?v=3.4.0"></script>
+<script src="js/app.js?v=3.4.0"></script>
+<script src="js/qrcode.js?v=3.4.0"></script>
+<script src="js/expedicao.js?v=3.4.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
