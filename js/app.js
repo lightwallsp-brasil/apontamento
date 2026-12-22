@@ -690,6 +690,9 @@ class Component extends DCLogic {
     v.mNm = !!nmX; v.nmPos = nmX ? 'P' + nmX.p + '.' + nmX.n : '';
     var setNm = function(m){ return function(){ self.up(function(n){ var c = n.ciclos.find(function(q){ return q.id === n.selId; }); var q = c.pos[n.nmIdx]; q.mont = false; q.nm = m; log(c, 'P' + q.p + '.' + q.n + ' não montado (' + m + ')'); n.modal = null; }); }; };
     v.nmQual = setNm('Falha de montagem'); v.nmManut = setNm('Manutenção'); v.nmCancel = function(){ self.up(function(n){ n.modal = null; }); };
+    v.mPick = s.modal === 'fichaPick'; v.pk = {title:'', rows:[]};
+    if (v.mPick) { var pkL = s.ciclos.filter(function(c){ return String(c.num) === String(s.pickBat); }).slice().sort(function(x, y){ var a = String(x.data || '').split('/').reverse().join('') + (x.turno || 0) + (x.montH || ''), b = String(y.data || '').split('/').reverse().join('') + (y.turno || 0) + (y.montH || ''); return a < b ? 1 : a > b ? -1 : 0; });
+      v.pk = {title:'Bateria ' + pad(s.pickBat), n:pkL.length + ' produção(ões). Escolha qual ficha abrir.', rows:pkL.map(function(c){ return {when:(c.data || '—') + ' · Turno ' + (c.turno || '—'), mod:modelo(c.tipo) + ' · ' + (c.esp || ''), status:c.status, chip:chip(c.status), open:function(){ self.up(function(n){ n.modal = 'ficha'; n.fichaId = c.id; }); }}; })}; }
     v.mReuseCfg = s.modal === 'reuseCfg'; v.mTraco = s.modal === 'traco'; v.mFicha = s.modal === 'ficha';
     v.mt = {params:[], where:[], ins:[]};
     var mt = this.tFind(s, s.mTid);
@@ -1038,11 +1041,11 @@ class Component extends DCLogic {
           vChart({title:'Baterias produzidas por número', sub:'Quantas vezes cada bateria foi produzida', box:BOX(6, 330)}, 'bat', NUMS.map(function(b){ var n = cB.filter(function(c){ return c.bat === '' + b; }).length; return {v:'' + b, label:'' + b, xl:'Bateria ' + pad(b), segs:[[n, SEQ]], tot:n, val:n ? '' + n : '', tip:'Bateria ' + pad(b) + ': produzida ' + n + ' vez(es)'}; }), H),
           vChart({title:'Disposição por bateria', sub:'Painéis inspecionados', legend:legOf(DISPS, COLD), box:BOX(8, 330)}, 'bat', NUMS.map(function(b){ var q = insp(aB).filter(function(r){ return r.bat === '' + b; }); return {v:'' + b, label:'' + b, xl:'Bateria ' + pad(b), segs:dispSegs(q), tot:q.length, val:q.length ? '' + q.length : '', tip:tipD('Bateria ' + pad(b), q)}; }), H),
           statusChart(4),
-          tbl({title:'Resumo por bateria', sub:'Clique numa linha para filtrar o painel pela bateria', box:BOX(12)}, ['Bateria','Conjunto','Produzida (vezes)','Aproveitamento','Painéis','Aprovação','Refugo','Retrabalho','Uso no estado','Defeito principal','Última'],
+          tbl({title:'Resumo por bateria', sub:'Clique numa linha para abrir a ficha da bateria', box:BOX(12)}, ['Bateria','Conjunto','Produzida (vezes)','Aproveitamento','Painéis','Aprovação','Refugo','Retrabalho','Uso no estado','Defeito principal','Última'],
             NUMS.filter(function(b){ return Cc.some(function(c){ return c.bat === '' + b; }); }),
             function(b){ var q = AI.filter(function(r){ return r.bat === '' + b; }), o = cnt(q, 'disp'), fd = cnt(fails(q), 'def'), td = Object.keys(fd).sort(function(x, y){ return fd[y] - fd[x]; })[0], cs = Cc.filter(function(c){ return c.bat === '' + b; }).sort(function(x, y){ return dnum(y.day) - dnum(x.day) || y.tur - x.tur; }), ap = capC(Bp.filter(function(c){ return c.bat === '' + b; }));
               return ['Bateria ' + pad(b), LET.charAt(b - 1), '' + Bp.filter(function(c){ return c.bat === '' + b; }).length, pct(ap.inj, ap.cap), '' + q.length, pct(o['Aprovado'] || 0, q.length), pct(o['Refugo'] || 0, q.length), pct(o['Retrabalho'] || 0, q.length), pct(o['Uso no estado'] || 0, q.length), td ? td.slice(0, 2) + ' (' + fd[td] + ')' : '—', cs.length ? cs[0].day.slice(0, 5) + ' T' + cs[0].tur + ' · ' + cs[0].status : '—']; },
-            function(b){ return {go:pick('bat', '' + b, 'Bateria ' + pad(b)), on:XF && XF.k === 'bat' && XF.v === '' + b}; })];
+            function(b){ var cs = Cc.filter(function(c){ return c.bat === '' + b; }); return {go:function(){ self.up(function(n){ if (cs.length === 1) { n.modal = 'ficha'; n.fichaId = cs[0].cid; } else { n.modal = 'fichaPick'; n.pickBat = '' + b; } }); }, on:false}; })];
       } else if (PG === 'financeiro') {
         var cpF = capC(Bp), ndR = perD.filter(function(d){ return A.some(function(r){ return r.day === d; }); }).length || 1;
         v.kpis = [kpi('Receita perdida', brl(FIN.rnr), 'painéis refugados × preço de Tabela', COLD['Refugo']), kpi('Receita não realizada', brl(cpF.vnm), (cpF.cap - cpF.mont) + ' berços não montados (' + cpF.nmQ + ' falha de montagem · ' + cpF.nmM + ' manutenção)', COLD['Retrabalho']),
@@ -1107,7 +1110,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.1'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.2'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };

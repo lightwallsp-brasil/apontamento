@@ -751,6 +751,18 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
     </div>
   </sc-if>
 
+  <sc-if value="{{mPick}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Escolher produção" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:20px 22px;width:620px;max-height:640px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
+        <div><h2 style="margin:0;font-size:21px">{{pk.title}}</h2><span style="font-size:13px;color:#4a5b70">{{pk.n}}</span></div>
+        <div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px">
+          <sc-for list="{{pk.rows}}" as="r" hint-placeholder-count="3"><button class="btn2" style="display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;min-height:54px;padding:0 14px" onClick="{{r.open}}"><span style="display:flex;flex-direction:column"><b style="font-size:15px">{{r.when}}</b><span style="font-size:12.5px;color:#4a5b70;font-weight:500">{{r.mod}}</span></span><span style="{{r.chip}}">{{r.status}}</span></button></sc-for>
+        </div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn" onClick="{{closeModal}}">Fechar</button></div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{mFicha}}" hint-placeholder-val="{{false}}">
     <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
       <div role="dialog" aria-label="Ficha da bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:18px 20px;width:1220px;height:750px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px">
