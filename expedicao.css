@@ -53,3 +53,10 @@
 .ex .cel{display:none}
 .ex .fbus{display:grid;grid-template-columns:150px 150px 200px minmax(0,1fr) auto;gap:10px;align-items:end}.ex .fbus .btn2{min-height:40px}
 .ex .ach{margin-top:4px;font-size:12.5px;background:#eef5fd;border-radius:8px;padding:4px 8px}.ex .lkm{font:600 12.5px Inter,sans-serif;color:var(--blue);background:none;border:0;padding:4px 6px;cursor:pointer;white-space:nowrap}
+/* títulos de categoria do menu lateral (todos os painéis) */
+.navt{display:block;margin:12px -10px 6px;padding:7px 18px;background:#dfe8f3;border-block:1px solid #cbd8e8;color:#0b2a4a;font-size:11px;font-weight:700;letter-spacing:.14em}
+nav .navt:first-child{margin-top:-16px}
+/* tela Painéis */
+.pnh{position:sticky;top:0;z-index:1;background:#f2f5f9;color:#4a5b70}
+.pnt .th,.pnt .td{padding-left:8px;padding-right:8px}.pnt .th{letter-spacing:.02em}
+.trc{border:1px solid #cbd8e8;background:#f3f7fc;color:#1a5ca6;border-radius:8px;padding:5px 8px;font:600 12.5px Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
