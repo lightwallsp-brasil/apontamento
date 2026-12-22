@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.4.1">
+<link rel="stylesheet" href="expedicao.css?v=3.5.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -63,16 +63,46 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   <div style="flex:1;display:flex;min-height:0">
     <nav style="width:176px;background:linear-gradient(180deg,#ffffff,#f8fafd);border-right:1px solid #e6ebf1;box-shadow:2px 0 12px rgba(16,38,66,.04);padding:16px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0" aria-label="Menu">
       <button class="btn" style="min-height:46px;margin-bottom:10px;font-size:15px" onClick="{{novaBatNav}}">+ Nova bateria</button>
-      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">ETAPAS</span>
+      <span class="navt">ETAPAS</span>
       <sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
         <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
       </sc-for>
-      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">CONSULTA</span>
+      <span class="navt">CONSULTA</span>
       <sc-for list="{{nav2}}" as="n" hint-placeholder-count="2">
         <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
       </sc-for>
     </nav>
 
+    <sc-if value="{{isPnl}}" hint-placeholder-val="{{false}}">
+      <main class="pnt" style="flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
+        <div><h1 style="margin:0;font-size:23px">Painéis</h1><lw-p style="margin:4px 0 0;color:#4a5b70;font-size:14px">Painéis injetados por SKU, por bateria e com os traços usados, pela data da injeção. Base para o lançamento da produção no SAP.</lw-p></div>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
+          <label class="lb" style="width:150px">Data da injeção<lw-select class="in" value="{{pn.data}}" onChange="{{pn.set_data}}"><lw-option value="">Todas</lw-option><sc-for list="{{pn.dias}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+          <label class="lb" style="width:112px">Turno<lw-select class="in" value="{{pn.turno}}" onChange="{{pn.set_turno}}"><lw-option value="">Todos</lw-option><lw-option value="1">Turno 1</lw-option><lw-option value="2">Turno 2</lw-option></lw-select></label>
+          <label class="lb" style="width:125px">Bateria<lw-select class="in" value="{{pn.bat}}" onChange="{{pn.set_bat}}"><lw-option value="">Todas</lw-option><sc-for list="{{pn.bats}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+          <label class="lb" style="width:215px">SKU<lw-select class="in" value="{{pn.sku}}" onChange="{{pn.set_sku}}"><lw-option value="">Todos</lw-option><sc-for list="{{pn.skus}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+          <button class="btn2" onClick="{{pn.limpar}}">Limpar filtros</button>
+          <span style="font-size:13px;color:#4a5b70;margin-left:auto">{{pn.total}}</span>
+        </div>
+        <sc-if value="{{pn.tem}}" hint-placeholder-val="{{true}}">
+          <h2 style="margin:2px 0 -4px;font-size:16px">Total por SKU</h2>
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);flex-shrink:0;max-height:196px;overflow:auto">
+            <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
+              <lw-thead><lw-tr><lw-th class="th pnh">SKU</lw-th><lw-th class="th pnh">Produto</lw-th><lw-th class="th pnh" style="text-align:right">Baterias</lw-th><lw-th class="th pnh" style="text-align:right">Produzidos</lw-th><lw-th class="th pnh" style="text-align:right">Aprovados</lw-th><lw-th class="th pnh" style="text-align:right">Refugo</lw-th><lw-th class="th pnh" style="text-align:right">Retrab. / uso</lw-th><lw-th class="th pnh" style="text-align:right">A inspecionar</lw-th><lw-th class="th pnh" style="text-align:right">m²</lw-th></lw-tr></lw-thead>
+              <lw-tbody><sc-for list="{{pn.res}}" as="r" hint-placeholder-count="4"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{r.sku}}</lw-td><lw-td class="td" style="">{{r.desc}}</lw-td><lw-td class="td" style="text-align:right;">{{r.nb}}</lw-td><lw-td class="td" style="text-align:right;font-weight:700">{{r.q}}</lw-td><lw-td class="td" style="text-align:right;">{{r.ok}}</lw-td><lw-td class="td" style="text-align:right;">{{r.ref}}</lw-td><lw-td class="td" style="text-align:right;">{{r.ou}}</lw-td><lw-td class="td" style="text-align:right;">{{r.pe}}</lw-td><lw-td class="td" style="text-align:right;">{{r.m2}}</lw-td></lw-tr></sc-for></lw-tbody>
+            </lw-table>
+          </div>
+          <h2 style="margin:2px 0 -4px;font-size:16px">Por bateria</h2>
+          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);min-height:0;overflow:auto">
+            <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
+              <lw-thead><lw-tr><lw-th class="th pnh">Data</lw-th><lw-th class="th pnh">Turno</lw-th><lw-th class="th pnh">Bateria</lw-th><lw-th class="th pnh">SKU</lw-th><lw-th class="th pnh" style="text-align:right">Produzidos</lw-th><lw-th class="th pnh" style="text-align:right">Aprovados</lw-th><lw-th class="th pnh" style="text-align:right">Refugo</lw-th><lw-th class="th pnh" style="text-align:right">Retrab. / uso</lw-th><lw-th class="th pnh" style="text-align:right">A inspecionar</lw-th><lw-th class="th pnh">Traços usados (painéis)</lw-th></lw-tr></lw-thead>
+              <lw-tbody><sc-for list="{{pn.rows}}" as="r" hint-placeholder-count="4"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="">{{r.data}}</lw-td><lw-td class="td" style="">{{r.turno}}</lw-td><lw-td class="td" style="font-weight:600;white-space:nowrap">{{r.bat}}</lw-td><lw-td class="td"><b style="font-weight:600">{{r.sku}}</b><br><span style="font-size:12.5px;color:#4a5b70;white-space:nowrap">{{r.desc}}</span></lw-td><lw-td class="td" style="text-align:right;font-weight:700">{{r.q}}</lw-td><lw-td class="td" style="text-align:right;">{{r.ok}}</lw-td><lw-td class="td" style="text-align:right;">{{r.ref}}</lw-td><lw-td class="td" style="text-align:right;">{{r.ou}}</lw-td><lw-td class="td" style="text-align:right;">{{r.pe}}</lw-td><lw-td class="td"><span style="display:flex;flex-wrap:wrap;gap:4px"><sc-for list="{{r.trs}}" as="t" hint-placeholder-count="2"><button class="trc" onClick="{{t.open}}" title="Ver detalhes do traço">{{t.l}}</button></sc-for></span></lw-td></lw-tr></sc-for></lw-tbody>
+            </lw-table>
+          </div>
+        </sc-if>
+        <sc-if value="{{pn.vazio}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;color:#4a5b70">Nenhum painel injetado com esses filtros.</span></sc-if>
+      </main>
+    </sc-if>
     <sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
       <main style="flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:14px;overflow:hidden">
         <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px">
@@ -497,7 +527,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   <sc-if value="{{isExped}}" hint-placeholder-val="{{false}}">
     <div style="flex:1;display:flex;min-height:0">
     <nav style="width:176px;background:linear-gradient(180deg,#ffffff,#f8fafd);border-right:1px solid #e6ebf1;box-shadow:2px 0 12px rgba(16,38,66,.04);padding:16px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0" aria-label="Menu da Expedição">
-      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">EXPEDIÇÃO</span>
+      <span class="navt">EXPEDIÇÃO</span>
       <sc-for list="{{expNav}}" as="n" hint-placeholder-count="2">
         <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
       </sc-for>
@@ -508,9 +538,9 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   <sc-if value="{{isAdmin}}" hint-placeholder-val="{{false}}">
     <div style="flex:1;display:flex;min-height:0">
     <nav style="width:200px;background:linear-gradient(180deg,#ffffff,#f8fafd);border-right:1px solid #e6ebf1;box-shadow:2px 0 12px rgba(16,38,66,.04);padding:16px 10px;display:flex;flex-direction:column;gap:6px;flex-shrink:0" aria-label="Menu administrativo">
-      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">INDICADORES</span>
+      <span class="navt">INDICADORES</span>
       <sc-for list="{{admNav1}}" as="t" hint-placeholder-count="5"><button onClick="{{t.go}}" style="{{t.style}}">{{t.label}}</button></sc-for>
-      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">GESTÃO</span>
+      <span class="navt">GESTÃO</span>
       <sc-for list="{{admNav2}}" as="t" hint-placeholder-count="2"><button onClick="{{t.go}}" style="{{t.style}}">{{t.label}}</button></sc-for>
     </nav>
     <div style="flex:1;min-width:0;display:flex;flex-direction:column;min-height:0">
@@ -915,13 +945,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.4.1"></script>
-<script src="js/xlsx.mini.min.js?v=3.4.1"></script>
-<script src="config.js?v=3.4.1"></script>
-<script src="js/runtime.js?v=3.4.1"></script>
-<script src="js/app.js?v=3.4.1"></script>
-<script src="js/qrcode.js?v=3.4.1"></script>
-<script src="js/expedicao.js?v=3.4.1"></script>
+<script src="js/morphdom.min.js?v=3.5.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.5.0"></script>
+<script src="config.js?v=3.5.0"></script>
+<script src="js/runtime.js?v=3.5.0"></script>
+<script src="js/app.js?v=3.5.0"></script>
+<script src="js/qrcode.js?v=3.5.0"></script>
+<script src="js/expedicao.js?v=3.5.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');

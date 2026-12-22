@@ -72,6 +72,31 @@ function palKind(c, p){ var k = skuF((c.sku || [])[p]); return k ? k.t : palKind
 function modelo(t){ return t === 'Híbrido' ? 'Híbrida' : t; }
 function nProd(c){ var u = {}; (c.sku || []).forEach(function(x){ if (x) u[x] = 1; }); return Math.max(1, Object.keys(u).length); }
 function lote(c, p){ var d = (c.injD || c.data).split('/'); return FAB_LOTE + '-B' + pad(c.num) + '-' + d[0] + '.' + d[1] + '.' + d[2].slice(2) + '-T' + (c.injT || c.turno) + ' P' + (p + 1) + ' - ' + palKind(c, p); }
+function injetado(x){ return !!(x.mont && x.traco); }
+// Tela Painéis: produção (painéis injetados) por bateria e SKU, pela data da injeção, com os traços usados
+function telaPaineis(s, self){
+  var tById = {}, rows = [], uniq = function(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); };
+  s.tracos.forEach(function(t){ tById[t.id] = t; });
+  s.ciclos.forEach(function(c){ var g = {};
+    c.pos.forEach(function(x){ if (!injetado(x)) return; var id = (c.sku || [])[x.p - 1] || '', r = g[id];
+      if (!r) { var k = skuF(id), inf = skuInfo(id); r = g[id] = {c:c, d:c.injD || c.data, t:'' + (c.injT || c.turno), b:c.num, id:id, desc:k ? k.d : 'SKU não informado', area:inf ? inf.area : 0, q:0, ok:0, ref:0, ou:0, pe:0, tr:{}, ord:[]}; rows.push(r); }
+      r.q++; if (x.res === 'ok') r.ok++; else if (x.res !== 'rep') r.pe++; else if ((x.disp || 'Refugo') === 'Refugo') r.ref++; else r.ou++;
+      if (!r.tr[x.traco]) { r.tr[x.traco] = 0; r.ord.push(x.traco); } r.tr[x.traco]++; }); });
+  var dias = uniq(rows.map(function(r){ return r.d; })).sort(function(a, b){ return dnum(b) - dnum(a); }), F = s.fp;
+  var data = F.data === null ? (dias[0] || '') : F.data; // abre no último dia com produção
+  var l = rows.filter(function(r){ return (!data || r.d === data) && (!F.turno || r.t === F.turno) && (!F.bat || '' + r.b === F.bat) && (!F.sku || r.id === F.sku); })
+    .sort(function(a, b){ return dnum(b.d) - dnum(a.d) || a.t - b.t || a.b - b.b || (a.c.enchIni || '' < b.c.enchIni || '' ? -1 : 1); });
+  var tot = {}, soma = 0, area = 0; l.forEach(function(r){ var o = tot[r.id] || (tot[r.id] = {id:r.id, desc:r.desc, area:r.area, cs:[], q:0, ok:0, ref:0, ou:0, pe:0}); ['q', 'ok', 'ref', 'ou', 'pe'].forEach(function(k){ o[k] += r[k]; }); o.cs.push(r.c.id); soma += r.q; area += r.q * r.area; });
+  var set = function(k){ return function(e){ var val = e.target.value; self.up(function(n){ n.fp[k] = val; }); }; };
+  var nb = uniq(l.map(function(r){ return r.c.id; })).length;
+  return {data:data, turno:F.turno, bat:F.bat, sku:F.sku, set_data:set('data'), set_turno:set('turno'), set_bat:set('bat'), set_sku:set('sku'), limpar:function(){ self.up(function(n){ n.fp = {data:null, turno:'', bat:'', sku:''}; }); },
+    dias:dias.map(function(d){ return {v:d, l:d}; }), bats:uniq(rows.map(function(r){ return r.b; })).sort(function(a, b){ return a - b; }).map(function(b){ return {v:'' + b, l:'Bateria ' + pad(b)}; }),
+    skus:uniq(rows.map(function(r){ return r.id; })).filter(Boolean).sort().map(function(k){ return {v:k, l:k + ' · ' + (skuF(k) || {d:''}).d}; }),
+    tem:!!l.length, vazio:!l.length, total:milhar(soma) + ' painéis · ' + nb + ' bateria(s) · ' + m2(area),
+    res:Object.keys(tot).sort().map(function(k){ var o = tot[k]; return {sku:o.id || '—', desc:o.desc, nb:uniq(o.cs).length, q:milhar(o.q), ok:milhar(o.ok), ref:milhar(o.ref), ou:milhar(o.ou), pe:milhar(o.pe), m2:m2(o.q * o.area).replace(' m²', '')}; }),
+    rows:l.map(function(r){ return {data:r.d, turno:'T' + r.t, bat:pad(r.b), sku:r.id || '—', desc:r.desc, q:r.q, ok:r.ok, ref:r.ref, ou:r.ou, pe:r.pe,
+      trs:r.ord.map(function(id){ var t = tById[id]; return {l:(t ? 'Traço ' + pad(t.n) + (t.data !== r.d ? ' de ' + t.data.slice(0, 5) : '') : 'Traço sincronizando') + ' (' + r.tr[id] + ')', open:function(){ if (t) self.up(function(n){ n.modal = 'traco'; n.mTid = t.id; }); }}; })}; })};
+}
 function temLote(c){ return ['Etiquetas pendentes','Aguardando final','Concluída','Exportada'].indexOf(c.status) >= 0; }
 var CAP = {75:11, 90:10, 95:10, 120:8};
 function capOf(esp){ return CAP[espN(esp)] || 10; }
@@ -149,7 +174,7 @@ function initState(){
   var users = [['admin','Eduardo','Administrador','18/12 16:20'],['montagem.t1','Montagem · turno 1','Montagem','18/12 05:02'],['montagem.t2','Montagem · turno 2','Montagem','17/12 15:58'],['injecao.t1','Injeção · turno 1','Injeção','18/12 05:40'],['injecao.t2','Injeção · turno 2','Injeção','17/12 16:30'],['qualidade.t1','Qualidade · turno 1','Qualidade','18/12 14:35'],['qualidade.t2','Qualidade · turno 2','Qualidade','18/12 00:55'],['qualidade.final','Inspeção final','Inspeção Final','18/12 15:25']].map(function(u){ return {login:u[0], nome:u[1], perfil:u[2], ultimo:u[3], ativo:true}; });
   var acc = [{d:D0, h:'05:02', u:'montagem.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'05:40', u:'injecao.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'14:35', u:'qualidade.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'16:20', u:'admin', onde:'Acesso', t:'Entrou no Admin'}];
   return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', expTab:'exped', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, dfE:{per:'mes', ini:'', fim:'', mod:'', sku:'', cli:'', sit:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
-    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0,  f:{data:'', turno:'', status:'', bat:'', sit:''}};
+    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, f:{data:'', turno:'', status:'', bat:'', sit:''}};
 }
 // Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
 var CURA_MIN = 8 * 60;
@@ -518,14 +543,14 @@ class Component extends DCLogic {
         go:function(){ self.up(function(n){ n.screen = k; n.sel = []; n.focus = null; n.draft = null; n.modal = null; n.nbOpen = false; n.tab = 'vis'; n.page = 0; var stp = STEPS[k]; var f = stp ? n.ciclos.find(function(c){ return stp.indexOf(c.status) >= 0; }) : null; n.selId = f ? f.id : null; }); }}; };
     var v = {clock:hoje() + ' ' + hhmm(), turnoNow:turnoAgora(), delBtnLbl:isAdmU ? 'Excluir bateria' : 'Excluir bateria (admin)'};
     v.nav = [['montagem','Montagem'],['injecao','Injeção'],['vd','Inspeção V/D'],['final','Inspeção Final']].map(function(d){ return navItem(d[0], d[1], s.ciclos.filter(function(c){ return STEPS[d[0]].indexOf(c.status) >= 0; }).length); });
-    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length)];
+    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === hoje() ? c.pos.filter(injetado).length : 0); }, 0))];
     v.cards = isStep ? s.ciclos.filter(function(c){ return st.indexOf(c.status) >= 0; }).map(function(c){
       var on = cur && c.id === cur.id;
       return {title:'Bateria ' + pad(c.num), status:c.status, chip:chip(c.status).replace('align-self:flex-start;', ''),
         style:'display:flex;align-items:center;gap:8px;white-space:nowrap;padding:0 12px;min-height:44px;border-radius:10px;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;color:#13263f;background:#fff;' + (on ? 'border:2px solid #1d5fa0' : 'border:1px solid #e6ebf1'),
         pick:function(){ self.up(function(n){ n.etqP = 0; n.selId = c.id; n.sel = []; n.focus = null; n.draft = null; n.nbOpen = false; n.tab = 'vis'; }); }};
     }) : [];
-    Object.assign(v, {isStep:isStep, isList:!isStep, isExport:sc === 'export', isTracos:sc === 'tracos', noCards:isStep && v.cards.length === 0, isMont:sc === 'montagem', defs:DEFS, letters:LET.split(''),
+    Object.assign(v, {isStep:isStep, isList:!isStep && sc !== 'paineis', isPnl:sc === 'paineis', pn:sc === 'paineis' ? telaPaineis(s, self) : {}, isExport:sc === 'export', isTracos:sc === 'tracos', noCards:isStep && v.cards.length === 0, isMont:sc === 'montagem', defs:DEFS, letters:LET.split(''),
       listTitle:{montagem:'Em montagem', injecao:'Prontas e em injeção', vd:'Em cura e em inspeção', final:'Aguardando inspeção final'}[sc] || '',
       toast:s.toast, hasToast:!!s.toast, draft:s.draft || {}, nb:s.nb, tempIn:s.tempIn, f:s.f,
       pals:[], legend:[], tracoChips:[], focus:{}, dimPals:[], dispBtns:[], insRows:[]});
@@ -1134,7 +1159,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.4.1'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.5.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
