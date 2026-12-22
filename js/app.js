@@ -8,7 +8,7 @@ var DISPC = {'Refugo':['#fbe0e0','#c24141','#8f1f1f'],'Retrabalho':['#fdf0c2','#
 var STEPS = {montagem:['Em montagem'], injecao:['Pronta p/ injeção','Em injeção'], vd:['Em cura','Em inspeção V/D','Etiquetas pendentes'], final:['Aguardando final']};
 var CHIP = {'Em montagem':['#f2f5f9','#33475e'],'Pronta p/ injeção':['#e2edf9','#1d5fa0'],'Em injeção':['#e2edf9','#1d5fa0'],'Em cura':['#fbefd6','#7a5200'],'Em inspeção V/D':['#fbefd6','#7a5200'],'Etiquetas pendentes':['#dcf1ee','#1d6b60'],'Aguardando final':['#efe6fa','#5e3a99'],'Concluída':['#dff3e7','#1f6b43'],'Exportada':['#e6e9ed','#3d4a59']};
 var USER = 'qualidade.t1';
-var FAB = '3';
+var FAB_LOTE = '3'; // código da fábrica no lote do painel (FAB é o nome usado na exportação)
 var SKUS = [{"id":"PNL000001","d":"3000X610X90MM SP","t":"SP","e":90},{"id":"PNL000002","d":"3000X610X90MM 2P","t":"2P","e":90},{"id":"PNL000003","d":"3000X610X90MM 2P ELETRICO 1T","t":"2P","e":90},{"id":"PNL000004","d":"3000X610X90MM 2P ELETRICO 3T","t":"2P","e":90},{"id":"PNL000005","d":"3000X610X120MM SP","t":"SP","e":120},{"id":"PNL000006","d":"3000X610X120MM 2P","t":"2P","e":120},{"id":"PNL000007","d":"3000X610X120MM 2P ELETRICO 1T","t":"2P","e":120},{"id":"PNL000008","d":"3000X610X120MM 2P ELETRICO 3T","t":"2P","e":120},{"id":"PNL000009","d":"3000X610X75MM 2P","t":"2P","e":75},{"id":"PNL000010","d":"3000X610X95MM 2P","t":"2P","e":95},{"id":"PNL000011","d":"3000X280X90MM SP TIPO L","t":"SPL","e":90},{"id":"PNL000012","d":"3000X280X90MM 2P TIPO L","t":"2PL","e":90},{"id":"PNL000013","d":"3000X280X120MM SP TIPO L","t":"SPL","e":120},{"id":"PNL000014","d":"3000X280X120MM 2P TIPO L","t":"2PL","e":120},{"id":"PNL000015","d":"2500X610X90MM SP","t":"SP","e":90},{"id":"PNL000016","d":"2500X610X90MM 2P","t":"2P","e":90},{"id":"PNL000017","d":"2500X610X120MM SP","t":"SP","e":120},{"id":"PNL000018","d":"2500X610X120MM 2P","t":"2P","e":120},{"id":"PNL000019","d":"2500X610X75MM 2P","t":"2P","e":75},{"id":"PNL000020","d":"1500X610X90MM 2P","t":"2P","e":90},{"id":"PNL000021","d":"1000X610X90MM SP","t":"SP","e":90},{"id":"PNL000022","d":"1000X610X90MM 2P","t":"2P","e":90},{"id":"PNL000023","d":"1000X610X120MM SP","t":"SP","e":120},{"id":"PNL000024","d":"1000X610X120MM 2P","t":"2P","e":120},{"id":"PNL000025","d":"1500X610X90MM SP","t":"SP","e":90},{"id":"PNL000026","d":"1930X280X90MM 2P TIPO L","t":"2PL","e":90},{"id":"PNL000027","d":"1500X610X75MM 2P","t":"2P","e":75},{"id":"PNL000028","d":"3000X280X90MM 2P TIPO T","t":"2P","e":90},{"id":"PNL000029","d":"500X610X90MM SP","t":"SP","e":90},{"id":"PNL000030","d":"500X610X90MM 2P","t":"2P","e":90},{"id":"PNL000031","d":"1500X610X120MM SP","t":"SP","e":120},{"id":"PNL000032","d":"2000X610X75MM 2P","t":"2P","e":75},{"id":"PNL000033","d":"1000X610X75MM 2P","t":"2P","e":75},{"id":"PNL000034","d":"2000X610X90MM SP","t":"SP","e":90},{"id":"PNL000035","d":"2600X610X75MM 2P","t":"2P","e":75},{"id":"PNL000036","d":"2600X610X90MM 2P","t":"2P","e":90},{"id":"PNL000037","d":"2600X610X120MM 2P","t":"2P","e":120},{"id":"PNL000038","d":"2600X610X120MM SP","t":"SP","e":120},{"id":"PNL000039","d":"2600X610X90MM SP","t":"SP","e":90},{"id":"PNL000041","d":"3000X610X90MM SP - RFG","t":"SP","e":90},{"id":"PNL000042","d":"3000X610X90MM 2P - RFG","t":"2P","e":90},{"id":"PNL000043","d":"1000X610X90MM 2P ELETRICO 3T","t":"2P","e":90},{"id":"PNL000047","d":"2500X280X90MM 2P TIPO L","t":"2PL","e":90},{"id":"PNL000048","d":"1100X610X90MM 2P ELETRICO 3T","t":"2P","e":90},{"id":"PNL000049","d":"2000X610X90MM 2P","t":"2P","e":90},{"id":"PNL000050","d":"1500X610X90MM 2P ELETRICO 3T","t":"2P","e":90},{"id":"PNL000051","d":"900X610X90MM 2P","t":"2P","e":90},{"id":"PNL000052","d":"700X610X90MM 2P","t":"2P","e":90},{"id":"PNL000053","d":"1800X610X90MM 2P","t":"2P","e":90},{"id":"PNL000054","d":"1500X610X90MM SP - RFG","t":"SP","e":90},{"id":"PNL000055","d":"1500X610X90MM 2P - RFG","t":"2P","e":90},{"id":"PNL000056","d":"2100X610X90MM 2P","t":"2P","e":90},{"id":"PNL000057","d":"2100X610X90MM SP","t":"SP","e":90}];
 function qrMatrix(text){
   // QR versão 3, correção M, modo byte (até 42 caracteres)
@@ -71,7 +71,7 @@ function skuDef(tipo, esp){ var e = espN(esp); return palKinds(tipo).map(functio
 function palKind(c, p){ var k = skuF((c.sku || [])[p]); return k ? k.t : palKinds(c.tipo)[p]; }
 function modelo(t){ return t === 'Híbrido' ? 'Híbrida' : t; }
 function nProd(c){ var u = {}; (c.sku || []).forEach(function(x){ if (x) u[x] = 1; }); return Math.max(1, Object.keys(u).length); }
-function lote(c, p){ var d = c.data.split('/'); return FAB + '-B' + pad(c.num) + '-' + d[0] + '.' + d[1] + '.' + d[2].slice(2) + '-T' + c.turno + ' P' + (p + 1) + ' - ' + palKind(c, p); }
+function lote(c, p){ var d = (c.injD || c.data).split('/'); return FAB_LOTE + '-B' + pad(c.num) + '-' + d[0] + '.' + d[1] + '.' + d[2].slice(2) + '-T' + (c.injT || c.turno) + ' P' + (p + 1) + ' - ' + palKind(c, p); }
 function temLote(c){ return ['Etiquetas pendentes','Aguardando final','Concluída','Exportada'].indexOf(c.status) >= 0; }
 var CAP = {75:11, 90:10, 95:10, 120:8};
 function capOf(esp){ return CAP[espN(esp)] || 10; }
@@ -79,7 +79,7 @@ function dec(x){ return String(x).replace('.', ','); }
 function dimsFor(esp){ var e = espN(esp) || 90; return DIMS.map(function(d){ return d.k === 'esp' ? {k:'esp', l:'Espessura', spec:dec(e - 1.5) + '–' + dec(e + 1.5), min:e - 1.5, max:e + 1.5} : d; }); }
 function palInj(c, p){ return c.pos.some(function(x){ return x.p === p + 1 && x.traco; }); }
 function firstInj(c){ for (var p = 0; p < 4; p++) if (palInj(c, p)) return p; return 0; }
-function loteB(c, p, n){ var d = c.data.split('/'); return FAB + '-B' + pad(c.num) + '-' + d[0] + '.' + d[1] + '.' + d[2].slice(2) + '-T' + c.turno + ' P' + (p + 1) + '.' + n + ' - ' + palKind(c, p); }
+function loteB(c, p, n){ var d = (c.injD || c.data).split('/'); return FAB_LOTE + '-B' + pad(c.num) + '-' + d[0] + '.' + d[1] + '.' + d[2].slice(2) + '-T' + (c.injT || c.turno) + ' P' + (p + 1) + '.' + n + ' - ' + palKind(c, p); }
 function etqView(c, p){ var k = skuF(c.sku[p]), code = lote(c, p);
   var items = c.pos.filter(function(x){ return x.p === p + 1 && x.mont && x.traco; }).map(function(x){ var cd = loteB(c, p, x.n), r = x.res === 'ok' ? 'Aprovado' : (x.res === 'rep' ? (x.disp || 'Reprovado') : 'Pendente');
     var cc = r === 'Aprovado' ? ['#dff3e7','#1f6b43'] : (DISPC[r] ? [DISPC[r][0], DISPC[r][2]] : ['#f2f5f9','#33475e']);
@@ -149,8 +149,17 @@ function initState(){
   var users = [['admin','Eduardo','Administrador','18/12 16:20'],['montagem.t1','Montagem · turno 1','Montagem','18/12 05:02'],['montagem.t2','Montagem · turno 2','Montagem','17/12 15:58'],['injecao.t1','Injeção · turno 1','Injeção','18/12 05:40'],['injecao.t2','Injeção · turno 2','Injeção','17/12 16:30'],['qualidade.t1','Qualidade · turno 1','Qualidade','18/12 14:35'],['qualidade.t2','Qualidade · turno 2','Qualidade','18/12 00:55'],['qualidade.final','Inspeção final','Inspeção Final','18/12 15:25']].map(function(u){ return {login:u[0], nome:u[1], perfil:u[2], ultimo:u[3], ativo:true}; });
   var acc = [{d:D0, h:'05:02', u:'montagem.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'05:40', u:'injecao.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'14:35', u:'qualidade.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'16:20', u:'admin', onde:'Acesso', t:'Entrou no Admin'}];
   return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
-    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0,  f:{data:'', turno:'', status:'', bat:'', sit:''}};
+    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0,  f:{data:'', turno:'', status:'', bat:'', sit:''}};
 }
+// Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
+var CURA_MIN = 8 * 60;
+function dataHora(d, h){ if (!d || !h) return null; var a = d.split('/'), b = h.split(':'); return new Date(+a[2], +a[1] - 1, +a[0], +b[0], +b[1]).getTime(); }
+function fimInj(c){ var h = c.fim || c.enchIni, t = dataHora(c.fimD || c.injD || c.data, h); if (t !== null && !c.fimD && c.fim && c.enchIni && c.fim < c.enchIni) t += 86400000; return t; }
+function curaMin(c){ var a = fimInj(c), b = c.desmH ? dataHora(c.desmD, c.desmH) : (c.status === 'Em cura' ? Date.now() : null); return a === null || b === null ? null : Math.floor((b - a) / 60000); }
+function hMin(m){ var s = m < 0 ? '-' : ''; m = Math.abs(m); return s + Math.floor(m / 60) + ' h ' + pad(m % 60) + ' min'; }
+function curaTxt(c){ var m = curaMin(c); if (m === null) return '—'; return hMin(m) + (c.desmH ? (m < CURA_MIN ? ' (menos de 8 h)' : '') : ' até agora'); }
+// Traço: sequência do dia (volta ao 1 quando muda a data)
+function proxTraco(tracos){ var d = hoje(); return tracos.reduce(function(m, t){ return t.data === d ? Math.max(m, Number(t.n) || 0) : m; }, 0) + 1; }
 function tLabel(t){ return 'Traço ' + pad(t.n); }
 function where(s, tid){
   var r = [];
@@ -162,7 +171,7 @@ function where(s, tid){
 var LS_KEY = 'lw-apontamento-v1';
 function hasLS(){ try { return typeof localStorage !== 'undefined' && !!localStorage; } catch (e) { return false; } }
 function loadDB(){ if (!hasLS()) return null; try { var x = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); return x && x.v === 1 ? x : null; } catch (e) { return null; } }
-function dbOf(s){ return {v:1, app:'apontamento-lightwall', savedAt:new Date().toISOString(), ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc}; }
+function dbOf(s){ return {v:1, app:'apontamento-lightwall', savedAt:new Date().toISOString(), ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc, paletes:s.paletes}; }
 var SAVE_ERR = '';
 function saveDB(s){ if (!hasLS()) return; try { localStorage.setItem(LS_KEY, JSON.stringify(dbOf(s))); SAVE_ERR = ''; } catch (e) { SAVE_ERR = 'Não foi possível salvar no aparelho (memória cheia?). Faça um backup e exporte os dados.'; } }
 function sha256(ascii){
@@ -266,8 +275,8 @@ function exportXlsx(ciclos, tracos, tag){
 // Tabelas: baterias, tracos (id, dados jsonb, deleted, updated_at), usuarios (login, nome, perfil, ativo, ultimo, h, deleted, updated_at), registro (chave, d, h, u, onde, t).
 var CLOUD_CFG = window.LW_CFG || {};
 var CL = {phase:'start', msg:'', err:'', me:null, account:null, pending:0, lastSync:'', online:true, busy:false,
-  map:{bat:{}, tra:{}, usr:{}}, cur:{}, accSent:{}, accQ:[], ready:false, denied:false};
-var TB = {bat:'baterias', tra:'tracos', usr:'usuarios', reg:'registro'};
+  semPal:false, map:{bat:{}, tra:{}, usr:{}}, cur:{}, accSent:{}, accQ:[], ready:false, denied:false};
+var TB = {bat:'baterias', tra:'tracos', usr:'usuarios', reg:'registro', pal:'paletes'};
 
 function clLog(){ try { console.log.apply(console, ['[nuvem]'].concat([].slice.call(arguments))); } catch (e) {} }
 
@@ -336,6 +345,9 @@ function readTable(k){
 }
 function applyRemote(k, rows){
   var app = window.__app; if (!app || !rows.length) return;
+  if (k === 'pal') { app.setState(function(s){ var arr = s.paletes.slice(); // paletes: gravados na hora por js/expedicao.js, sem fila local
+    rows.forEach(function(r){ var i = arr.findIndex(function(o){ return o.id === r.id; }); if (r.deleted || !r.dados) { if (i >= 0) arr.splice(i, 1); return; } if (i >= 0) arr[i] = r.dados; else arr.push(r.dados); });
+    return {paletes:arr}; }); return; }
   var M = CL.map[k];
   app.setState(function(s){
     if (k === 'reg') { var acc = s.acc.slice(), mud = false;
@@ -410,7 +422,8 @@ var POLL_T = null;
 function pullAll(){
   if (CL.busy) return Promise.resolve();
   CL.busy = true; var ok = true, chain = Promise.resolve();
-  ['usr','bat','tra','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ applyRemote(k, rows); }).catch(function(e){
+  ['usr','bat','tra','pal','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ if (k === 'pal') CL.semPal = false; applyRemote(k, rows); }).catch(function(e){
+    if (k === 'pal' && (e.status === 403 || e.status === 404)) { CL.semPal = true; return; } // tabela paletes ainda não criada: o resto do app segue normal
     if (e.status === 401 || e.status === 403) CL.denied = true; ok = false; CL.err = e.message || String(e); clLog('falha ao ler', k, e); }); }); });
   return chain.then(function(){ CL.busy = false; CL.online = ok; if (ok) { CL.lastSync = hhmm(); if (!CL.pending) CL.err = ''; } saveCache(); refreshUI(); });
 }
@@ -421,7 +434,7 @@ function updateMe(){ var app = window.__app; if (!app) return; var lg = app.stat
 
 var CACHE_T = null;
 function saveCache(){ clearTimeout(CACHE_T); CACHE_T = setTimeout(function(){ var app = window.__app; if (!app) return; var s = app.state;
-  IDB.set('cache', {v:3, url:CLOUD_CFG.url, ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc.slice(-3000), map:CL.map, cur:CL.cur, accSent:CL.accSent, accQ:CL.accQ}); }, 400); }
+  IDB.set('cache', {v:3, url:CLOUD_CFG.url, ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc.slice(-3000), paletes:s.paletes, map:CL.map, cur:CL.cur, accSent:CL.accSent, accQ:CL.accQ}); }, 400); }
 
 function cloudStart(){
   if (!CLOUD_CFG.url || !CLOUD_CFG.anonKey) { CL.phase = 'error'; CL.err = 'O app ainda não foi configurado (falta o endereço do Supabase em config.js).'; refreshUI(); return; }
@@ -430,7 +443,7 @@ function cloudStart(){
   IDB.get('cache').then(function(c){
     var temCache = c && c.v === 3 && c.url === CLOUD_CFG.url;
     if (temCache) { CL.map = c.map || CL.map; CL.cur = c.cur || {}; CL.accSent = c.accSent || {}; CL.accQ = c.accQ || [];
-      window.__app.setState({ciclos:c.ciclos || [], tracos:c.tracos || [], users:c.users || [], acc:c.acc || []}); countPending(); }
+      window.__app.setState({ciclos:c.ciclos || [], tracos:c.tracos || [], users:c.users || [], acc:c.acc || [], paletes:c.paletes || []}); countPending(); }
     return pullAll().then(function(){
       if (CL.denied && !temCache) { CL.phase = 'noaccess'; refreshUI(); return; }
       CL.ready = true; CL.phase = 'ready';
@@ -504,6 +517,8 @@ class Component extends DCLogic {
     var v = {clock:hoje() + ' ' + hhmm(), turnoNow:turnoAgora(), delBtnLbl:isAdmU ? 'Excluir bateria' : 'Excluir bateria (admin)'};
     v.nav = [['montagem','Montagem'],['injecao','Injeção'],['vd','Inspeção V/D'],['final','Inspeção Final']].map(function(d){ return navItem(d[0], d[1], s.ciclos.filter(function(c){ return STEPS[d[0]].indexOf(c.status) >= 0; }).length); });
     v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length)];
+    v.nav3 = window.Expedicao ? [navItem('exped', 'Montar palete', Expedicao.nDisp(s)), navItem('palet', 'Paletes criados', Expedicao.nPal(s))] : [];
+    if (v.nav3[1]) { var irPal = v.nav3[1].go; v.nav3[1].go = function(){ irPal(); Expedicao.lista(); }; }
     v.cards = isStep ? s.ciclos.filter(function(c){ return st.indexOf(c.status) >= 0; }).map(function(c){
       var on = cur && c.id === cur.id;
       return {title:'Bateria ' + pad(c.num), status:c.status, chip:chip(c.status).replace('align-self:flex-start;', ''),
@@ -523,7 +538,7 @@ class Component extends DCLogic {
     if (cur) {
       v.curTitle = 'Bateria ' + pad(cur.num); v.curNum = pad(cur.num); v.curConj = cur.conj;
       v.curSub = modelo(cur.tipo) + ' · ' + cur.esp + ' · placa ' + cur.placa + ' · ' + cnt.mont + ' posições · ' + cur.data + ' T' + cur.turno;
-      v.curStatus = cur.status; v.curChip = chip(cur.status); v.curFim = cur.fim || '—';
+      v.curStatus = cur.status; v.curChip = chip(cur.status); v.curFim = cur.fim || '—'; v.curCura = curaTxt(cur);
       v.mapHint = {montagem:'toque: montado / não montado', injecao: draftOn ? 'toque nos berços deste traço' : 'cor = traço', vd: cur.status === 'Em cura' ? 'registre o desmolde' : (cur.status === 'Etiquetas pendentes' ? 'NI = não injetado' : 'toque no painel · NI = não injetado'), final:'toque para alterar o status'}[sc];
       var mode = (sc === 'injecao' || sc === 'montagem') ? 'traco' : 'res';
       var clickFor = function(x, i){
@@ -630,9 +645,8 @@ class Component extends DCLogic {
     v.nbPlaca = v.isSP ? 'N/A' : s.nb.placa; v.nbForn = v.isSP ? 'N/A' : s.nb.forn;
     v.nbHint = v.isSP ? 'Bateria 100% SP: espessura e fornecedor da placa ficam bloqueados.' : (s.nb.tipo === 'Híbrido' ? 'Híbrida: paletes 1 e 3 vêm com SKU 2P e 2 e 4 com SP; pode trocar o SKU de qualquer palete.' : 'Os SKUs vêm do cadastro de produtos (APOIO) e filtram pela espessura.');
     var last = s.tracos[s.tracos.length - 1] || {n:0, hora:'—', fornEps:'—', fornCim:'—', densEps:'—', tempo:'—', expEps:'—', tAgua:'—', tTraco:'—', tMist:'—', ins:{}, aj:{}};
-    var todayN = s.tracos.filter(function(t){ return t.data === hoje(); }).length;
     v.last = {label:tLabel(last), hora:last.hora, items:[{k:'Fornecedor EPS', v:last.fornEps},{k:'Fornecedor cimento', v:last.fornCim},{k:'Densidade EPS', v:last.densEps},{k:'Tempo de batida', v:last.tempo + ' min'},{k:'EPS', v:last.expEps},{k:'T. água / traço / mist.', v:last.tAgua + ' / ' + last.tTraco + ' / ' + last.tMist + ' °C'}].concat(INS.map(function(i){ return {k:i.l, v:(last.ins[i.k] || '—') + ' ' + i.u}; }))};
-    v.nextTraco = pad(todayN + 1);
+    v.nextTraco = pad(proxTraco(s.tracos));
     v.reuseNote = s.draft && s.draft.reused ? 'Insumos e parâmetros copiados do ' + tLabel(last) + '. Ajuste se mudou algo.' : 'Preencha insumos e parâmetros do traço.';
     var d = s.draft || {}, dn = num(d.dens), fl = num(d.flow);
     v.insRows = s.draft && s.draft.ins ? INS.map(function(i){ return {label:i.l, u:i.u, q:d.ins[i.k], a:d.aj[i.k], aq:i.l + ' quantidade', aa:i.l + ' ajuste',
@@ -707,14 +721,16 @@ class Component extends DCLogic {
       var k = {ok:0, ref:0, ret:0, uso:0, mont:0}; fcC.pos.forEach(function(x){ if (!x.mont) return; k.mont++; if (x.res === 'ok') k.ok++; else if (x.res === 'rep') { if (x.disp === 'Retrabalho') k.ret++; else if (x.disp === 'Uso no estado') k.uso++; else k.ref++; } });
       v.fc = {title:'Bateria ' + pad(fcC.num), num:pad(fcC.num), conj:fcC.conj, sub:modelo(fcC.tipo) + ' · ' + fcC.esp + ' · ' + (fcC.injD ? 'Enchimento ' + fcC.injD + ' · Turno ' + (fcC.injT || '—') : 'Enchimento ainda não iniciado · montada em ' + fcC.data), status:fcC.status, chip:chip(fcC.status),
         pals:this.pals(fcC, fcC.pos.some(function(x){ return x.res; }) ? 'res' : 'traco', {sel:[], focus:null, tracos:s.tracos}, null),
-        info:[{k:'Modelo', v:modelo(fcC.tipo)},{k:'Conjunto de berços', v:fcC.conj},{k:'Espessura da placa', v:fcC.placa},{k:'Fornecedor da placa', v:fcC.forn},{k:'Data da montagem', v:fcC.data || '—'},{k:'Data do enchimento', v:fcC.injD || '—'},{k:'Hora da montagem', v:fcC.montH || '—'},{k:'Hora do enchimento', v:fcC.enchIni ? fcC.enchIni + ' – ' + (fcC.fim || '…') : '—'},{k:'Desmolde', v:(fcC.desmH || '—') + (fcC.temp ? ' · ' + fcC.temp + ' °C' : '')},{k:'Produzidos', v:'' + k.mont},{k:'Aprovados', v:'' + k.ok},{k:'Refugo', v:'' + k.ref},{k:'Retrabalho', v:'' + k.ret},{k:'Uso no estado', v:'' + k.uso}],
+        info:[{k:'Modelo', v:modelo(fcC.tipo)},{k:'Conjunto de berços', v:fcC.conj},{k:'Espessura da placa', v:fcC.placa},{k:'Fornecedor da placa', v:fcC.forn},{k:'Data da montagem', v:fcC.data || '—'},{k:'Data do enchimento', v:fcC.injD || '—'},{k:'Hora da montagem', v:fcC.montH || '—'},{k:'Hora do enchimento', v:fcC.enchIni ? fcC.enchIni + ' – ' + (fcC.fim || '…') : '—'},{k:'Desmolde', v:(fcC.desmH || '—') + (fcC.temp ? ' · ' + fcC.temp + ' °C' : '')},{k:'Tempo de cura', v:curaTxt(fcC)},{k:'Produzidos', v:'' + k.mont},{k:'Aprovados', v:'' + k.ok},{k:'Refugo', v:'' + k.ref},{k:'Retrabalho', v:'' + k.ret},{k:'Uso no estado', v:'' + k.uso}],
         canDel: fcC.status !== 'Exportada', askDel:function(){ self.up(function(n){ n.modal = 'del'; n.delId = fcC.id; n.delMot = ''; n.delAdm = ''; n.delPass = ''; n.delErr = ''; }); },
         hasLotes:temLote(fcC), openEtq:function(){ self.up(function(n){ n.modal = 'etq'; n.etqF = firstInj(fcC); }); },
         tracos:this.chips(fcC, s), dims:dimsFor(fcC.esp).map(function(d){ return {label:d.l, spec:d.spec, cells:[0,1,2,3].map(function(p){ var x = palInj(fcC, p) ? fcC.dims[p][d.k] : ''; return {show:x === '' ? '—' : x, roStyle:'width:70px;' + (dimOut(d, x) ? 'color:#8a5a00;font-weight:700' : '')}; })}; }), log:fcC.log.slice().reverse().slice(0, 9)};
     }
+    v.mCura = s.modal === 'cura' && !!cur && cur.status === 'Em cura'; v.ca = {};
+    if (v.mCura) { var cm = curaMin(cur) || 0; v.ca = {title:'Bateria ' + pad(cur.num), fim:(cur.fimD || cur.injD || cur.data).slice(0, 5) + ' às ' + (cur.fim || cur.enchIni), tem:hMin(cm), falta:hMin(Math.max(0, CURA_MIN - cm)), temp:s.tempIn}; }
     v.mEtq = s.modal === 'etq' && !!fcC; v.fe = {btns:[], items:[]};
     if (v.mEtq) { var fp = palInj(fcC, s.etqF) ? s.etqF : firstInj(fcC); v.fe = etqView(fcC, fp);
-      v.fe.title = 'Bateria ' + pad(fcC.num); v.fe.sub = modelo(fcC.tipo) + ' · ' + fcC.esp + ' · injeção ' + fcC.data + ' Turno ' + fcC.turno + ' · ' + v.fe.n + ' etiqueta(s) no ' + v.fe.pal.toLowerCase();
+      v.fe.title = 'Bateria ' + pad(fcC.num); v.fe.sub = modelo(fcC.tipo) + ' · ' + fcC.esp + ' · injeção ' + (fcC.injD || fcC.data) + ' Turno ' + (fcC.injT || fcC.turno) + ' · ' + v.fe.n + ' etiqueta(s) no ' + v.fe.pal.toLowerCase();
       v.fe.btns = [0,1,2,3].map(function(p){ var on = p === fp; return {label:'Palete ' + (p + 1) + ' · ' + palKind(fcC, p), dis:!palInj(fcC, p), style:'min-height:40px;' + (on ? 'background:#1d5fa0;color:#fff;border-color:#1d5fa0' : ''), pick:function(){ self.up(function(n){ n.etqF = p; }); }}; });
       v.fe.back = function(){ self.up(function(n){ n.modal = 'ficha'; }); };
       v.fe.print = function(){ self.up(function(){}, 'Etiquetas do palete ' + (fp + 1) + ' enviadas para a impressora.'); }; }
@@ -731,19 +747,21 @@ class Component extends DCLogic {
       reuseNo:function(){ self.up(function(n){ n.modal = null; n.sel = []; n.draft = {mode:'new', step:'dados', dens:'', flow:'', densEps:'', tempo:'', fornEps:'', fornCim:'', expEps:'', tAgua:'', tTraco:'', tMist:'', ins:emptyIns(), aj:emptyIns()}; }); },
       cancelDraft:function(){ self.up(function(n){ n.draft = null; n.sel = []; }); },
       selEmpty:function(){ self.up(function(n){ var c = self.cur(n); n.sel = []; c.pos.forEach(function(x, i){ if (x.mont && !x.traco) n.sel.push(i); }); }); },
-      confirmTraco:function(){ var k = s.sel.length, nn = todayN + 1; self.up(function(n){ var c = self.cur(n), dd = n.draft, id = Date.now(); n.tracos.push({id:id, n:nn, data:hoje(), turno:turnoAgora(), dens:num(dd.dens), flow:num(dd.flow), hora:hhmm(), user:ME, densEps:dd.densEps, tempo:dd.tempo, fornEps:dd.fornEps, fornCim:dd.fornCim, expEps:dd.expEps, tAgua:dd.tAgua, tTraco:dd.tTraco, tMist:dd.tMist, ins:dd.ins, aj:dd.aj}); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.injD = hoje(); c.injT = turnoAgora(); } log(c, 'Traço ' + nn + ' aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, 'Traço ' + pad(nn) + ' aplicado em ' + k + ' berço(s) às ' + hhmm() + '.'); },
+      confirmTraco:function(){ var k = s.sel.length, nn = proxTraco(s.tracos); self.up(function(n){ var c = self.cur(n), dd = n.draft, id = Date.now(); n.tracos.push({id:id, n:nn, data:hoje(), turno:turnoAgora(), dens:num(dd.dens), flow:num(dd.flow), hora:hhmm(), user:ME, densEps:dd.densEps, tempo:dd.tempo, fornEps:dd.fornEps, fornCim:dd.fornCim, expEps:dd.expEps, tAgua:dd.tAgua, tTraco:dd.tTraco, tMist:dd.tMist, ins:dd.ins, aj:dd.aj}); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.injD = hoje(); c.injT = turnoAgora(); } log(c, 'Traço ' + nn + ' aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, 'Traço ' + pad(nn) + ' aplicado em ' + k + ' berço(s) às ' + hhmm() + '.'); },
       confirmReuse:function(){ var id = Number(d.tid), k = s.sel.length, rl = rt ? tLabel(rt) : ''; self.up(function(n){ var c = self.cur(n); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.injD = hoje(); c.injT = turnoAgora(); } log(c, rl + ' (anterior) aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, rl + ' aplicado também nesta bateria.'); },
       toBercos:function(){ self.up(function(n){ n.draft.step = 'bercos'; }); },
       toDados:function(){ self.up(function(n){ n.draft.step = 'dados'; }); },
-      finishEnch:function(){ self.up(function(n){ var c = self.cur(n), ni = c.pos.filter(function(x){ return x.mont && !x.traco; }).length; c.status = 'Em cura'; c.fim = hhmm(); log(c, 'Enchimento finalizado' + (ni ? ' (' + ni + ' berço(s) não injetado(s))' : '')); n.selId = null; }, 'Enchimento finalizado às ' + hhmm() + '. A bateria foi para a Inspeção V/D.'); },
+      finishEnch:function(){ self.up(function(n){ var c = self.cur(n), ni = c.pos.filter(function(x){ return x.mont && !x.traco; }).length; c.status = 'Em cura'; c.fim = hhmm(); c.fimD = hoje(); log(c, 'Enchimento finalizado' + (ni ? ' (' + ni + ' berço(s) não injetado(s))' : '')); n.selId = null; }, 'Enchimento finalizado às ' + hhmm() + '. A bateria foi para a Inspeção V/D.'); },
       setTemp:function(e){ var val = e.target.value; self.up(function(n){ n.tempIn = val; }); },
-      desmolde:function(){ self.up(function(n){ var c = self.cur(n); c.temp = n.tempIn; c.desmH = hhmm(); c.desmD = hoje(); c.status = 'Em inspeção V/D'; log(c, 'Desmolde registrado a ' + n.tempIn + ' °C'); n.tempIn = ''; }, 'Desmolde registrado às ' + hhmm() + '.'); },
+      desmolde:function(){ var m = curaMin(cur); if (m !== null && m < CURA_MIN) { self.up(function(n){ n.modal = 'cura'; }); return; } v.desmoldar(); },
+      desmoldar:function(){ self.up(function(n){ var c = self.cur(n), m = curaMin(c); n.modal = null; if (!c || c.status !== 'Em cura') return; c.temp = n.tempIn; c.desmH = hhmm(); c.desmD = hoje(); c.status = 'Em inspeção V/D'; log(c, 'Desmolde registrado a ' + n.tempIn + ' °C' + (m === null ? '' : ', com ' + hMin(m) + ' de cura' + (m < CURA_MIN ? ' (confirmado antes de 8 h)' : ''))); n.tempIn = ''; }, 'Desmolde registrado às ' + hhmm() + '.'); },
+      cancelCura:function(){ self.up(function(n){ n.modal = null; }); },
       tabVisual:function(){ self.up(function(n){ n.tab = 'vis'; }); },
       tabDim:function(){ self.up(function(n){ n.tab = 'dim'; }); },
       printLotes:function(){ self.up(function(){}, 'Etiquetas dos 4 paletes enviadas para a impressora às ' + hhmm() + '.'); },
       setDelMot:function(e){ var val = e.target.value; self.up(function(n){ n.delMot = val; }); },
       cancelDel:function(){ self.up(function(n){ n.modal = n.fichaId && n.delId === n.fichaId ? 'ficha' : null; n.delId = null; }); },
-      confirmDel:function(){ var t = dc ? 'Bateria ' + pad(dc.num) : ''; if (!isAdmU && !(function(){ var a = s.users.find(function(q){ return q.login === s.delAdm && q.perfil === 'Administrador' && q.ativo; }); return a && a.h === pwHash(a.login, s.delPass); })()) { self.up(function(n){ n.delErr = 'Senha do administrador incorreta.'; }); return; }
+      confirmDel:function(){ var t = dc ? 'Bateria ' + pad(dc.num) : ''; var pp = dc && s.paletes.find(function(q){ return q.status !== 'desfeito' && q.itens.some(function(i){ return i.cid === dc.id; }); }); if (pp) { self.up(function(n){ n.modal = null; }, 'Não dá para excluir: há painéis desta bateria no palete ' + pp.id + '.'); return; } if (!isAdmU && !(function(){ var a = s.users.find(function(q){ return q.login === s.delAdm && q.perfil === 'Administrador' && q.ativo; }); return a && a.h === pwHash(a.login, s.delPass); })()) { self.up(function(n){ n.delErr = 'Senha do administrador incorreta.'; }); return; }
         var aut = isAdmU ? ME : s.delAdm; self.up(function(n){ n.acc.push({d:hoje(), h:hhmm(), u:ME, onde:t + ' (' + dc.data.slice(0, 5) + ' T' + dc.turno + ')', t:'Excluiu a bateria (' + n.delMot + ')' + (aut !== ME ? ', autorizado por ' + aut : '')}); n.ciclos = n.ciclos.filter(function(c){ return c.id !== n.delId; }); if (n.selId === n.delId) n.selId = null; if (n.fichaId === n.delId) n.fichaId = null; n.delId = null; n.modal = null; n.focus = null; n.sel = []; n.draft = null; }, t + ' excluída às ' + hhmm() + ' (motivo: ' + s.delMot + ').'); },
       setOk:function(){ self.up(function(n){ var c = self.cur(n), x = c.pos[n.focus]; if (sc === 'final' && x.res === 'rep') log(c, 'P' + x.p + '-' + pad(x.n) + ' mudou de reprovado para aprovado'); x.res = 'ok'; x.def = ''; x.disp = ''; }); },
       setRep:function(){ self.up(function(n){ var c = self.cur(n), x = c.pos[n.focus]; if (sc === 'final' && x.res === 'ok') log(c, 'P' + x.p + '-' + pad(x.n) + ' mudou de aprovado para reprovado'); x.res = 'rep'; if (sc === 'final') x.loc = 'Preparação'; }); },
@@ -1110,7 +1128,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.7'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.1.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
@@ -1147,6 +1165,7 @@ class Component extends DCLogic {
     v.rgPrev = function(){ self.up(function(n){ n.rgPage = Math.max(0, rgp - 1); }); }; v.rgNext = function(){ self.up(function(n){ n.rgPage = Math.min(rgN - 1, rgp + 1); }); };
     var setR = function(k){ return function(e){ var val = e.target.value; self.up(function(n){ n.rf[k] = val; n.rgPage = 0; }); }; };
     v.setRfU = setR('u'); v.setRfD = setR('d'); v.setRfT = setR('t');
+    if (window.Expedicao) Expedicao.agenda();
     return v;
   }
 }

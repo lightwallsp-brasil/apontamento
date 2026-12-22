@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
+<link rel="stylesheet" href="expedicao.css?v=3.1.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -42,7 +43,9 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
 </style>
 </head>
 <body>
-<div id="stage"><div id="app"></div></div>
+<div id="stage"><div id="app"></div><div id="exp" hidden></div></div>
+<div id="exp-qr" hidden></div>
+<div id="exp-dlg" hidden></div>
 <template id="tpl">
 <div style="width:1280px;height:800px;display:flex;flex-direction:column;background:#f3f6fa;position:relative;overflow:hidden">
   <div style="height:56px;background:linear-gradient(90deg,#071a30 0%,#0e2a4c 55%,#15406f 100%);box-shadow:0 2px 14px rgba(7,26,48,.28);position:relative;z-index:3;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 24px;flex-shrink:0">
@@ -62,6 +65,10 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
       <button class="btn" style="min-height:46px;margin-bottom:10px;font-size:15px" onClick="{{novaBatNav}}">+ Nova bateria</button>
       <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:0 8px 4px">ETAPAS</span>
       <sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+        <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
+      </sc-for>
+      <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">EXPEDIÇÃO</span>
+      <sc-for list="{{nav3}}" as="n" hint-placeholder-count="2">
         <button onClick="{{n.go}}" style="{{n.style}}"><span>{{n.label}}</span><span style="{{n.badge}}">{{n.count}}</span></button>
       </sc-for>
       <span style="font-size:11px;font-weight:600;color:#5d6d80;letter-spacing:1px;padding:14px 8px 4px">CONSULTA</span>
@@ -326,7 +333,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
 
           <sc-if value="{{pCura}}" hint-placeholder-val="{{false}}">
             <h2 style="margin:0;font-size:17px">Desmolde</h2>
-            <span style="font-size:14px">Fim do enchimento: <b>{{curFim}}</b> · cura mínima de 8 h.</span>
+            <span style="font-size:14px">Fim do enchimento: <b>{{curFim}}</b> · cura mínima de 8 h.<br>Tempo de cura: <b>{{curCura}}</b></span>
             <label class="lb">Temperatura da bateria antes de desplacar (°C)<input class="in" inputmode="decimal" value="{{tempIn}}" onChange="{{setTemp}}" style="{{tempStyle}}"></label>
             <sc-if value="{{tempAlert}}" hint-placeholder-val="{{false}}"><span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:8px;font-size:12px">Acima de 65 °C. Confirme antes de desmoldar.</span></sc-if>
             <button class="btn" onClick="{{desmolde}}" disabled="{{noTemp}}">Registrar desmolde</button>
@@ -634,7 +641,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
             <h2 style="margin:0;font-size:18px">Novo usuário</h2>
             <label class="lb">Nome completo<input class="in" value="{{nu.nome}}" onChange="{{setNuNome}}"></label>
             <label class="lb">Usuário (login)<input class="in" value="{{nu.login}}" onChange="{{setNuLogin}}" placeholder="ex.: qualidade.t2"></label>
-            <label class="lb">Perfil<lw-select class="in" value="{{nu.perfil}}" onChange="{{setNuPerfil}}"><lw-option>Montagem</lw-option><lw-option>Injeção</lw-option><lw-option>Qualidade</lw-option><lw-option>Inspeção Final</lw-option><lw-option>Administrador</lw-option></lw-select></label>
+            <label class="lb">Perfil<lw-select class="in" value="{{nu.perfil}}" onChange="{{setNuPerfil}}"><lw-option>Montagem</lw-option><lw-option>Injeção</lw-option><lw-option>Qualidade</lw-option><lw-option>Inspeção Final</lw-option><lw-option>Expedição</lw-option><lw-option>Faturamento</lw-option><lw-option>Administrador</lw-option></lw-select></label>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
               <label class="lb">Senha<input class="in" type="password" value="{{nu.pass}}" onChange="{{setNuPass}}"></label>
               <label class="lb">Confirmar senha<input class="in" type="password" value="{{nu.pass2}}" onChange="{{setNuPass2}}"></label>
@@ -821,6 +828,21 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
     </div>
   </sc-if>
 
+  <sc-if value="{{mCura}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="alertdialog" aria-label="Tempo de cura menor que 8 horas" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:500px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="margin:0;font-size:20px">Ainda não deu o tempo de cura</h2>
+        <div style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:10px;padding:12px 14px;font-size:15px">A {{ca.title}} terminou a injeção em {{ca.fim}} e tem <b>{{ca.tem}}</b> de cura. Faltam <b>{{ca.falta}}</b> para completar 8 horas.</div>
+        <span style="font-size:15px">Deseja registrar o desmolde a {{ca.temp}} °C mesmo assim?</span>
+        <span style="font-size:12px;color:#4a5b70">A confirmação fica no histórico da bateria com usuário e hora.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn2" onClick="{{cancelCura}}">Voltar e aguardar</button>
+          <button class="btn" onClick="{{desmoldar}}">Sim, seguir com o desmolde</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{mDel}}" hint-placeholder-val="{{false}}">
     <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
       <div role="dialog" aria-label="Excluir bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:500px;display:flex;flex-direction:column;gap:12px">
@@ -874,11 +896,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.0.7"></script>
-<script src="js/xlsx.mini.min.js?v=3.0.7"></script>
-<script src="config.js?v=3.0.7"></script>
-<script src="js/runtime.js?v=3.0.7"></script>
-<script src="js/app.js?v=3.0.7"></script>
+<script src="js/morphdom.min.js?v=3.1.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.1.0"></script>
+<script src="config.js?v=3.1.0"></script>
+<script src="js/runtime.js?v=3.1.0"></script>
+<script src="js/app.js?v=3.1.0"></script>
+<script src="js/qrcode.js?v=3.1.0"></script>
+<script src="js/expedicao.js?v=3.1.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
