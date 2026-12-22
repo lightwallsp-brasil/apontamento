@@ -6,3 +6,5 @@ Os dados ficam num banco Supabase (região São Paulo). Cada tablet é conectado
 Endereço: https://lightwallsp-brasil.github.io/apontamento/
 
 Este repositório contém só o app publicado (HTML/JS estático). Não há dados de produção aqui.
+
+Expedição: `js/expedicao.js` e `expedicao.css` montam paletes com os painéis das baterias concluídas e gravam na tabela `paletes`. Bibliotecas: qrcode-generator e jsPDF (MIT).
