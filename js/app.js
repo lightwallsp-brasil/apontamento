@@ -705,9 +705,9 @@ class Component extends DCLogic {
     var fcC = s.ciclos.find(function(c){ return c.id === s.fichaId; });
     if (fcC) {
       var k = {ok:0, ref:0, ret:0, uso:0, mont:0}; fcC.pos.forEach(function(x){ if (!x.mont) return; k.mont++; if (x.res === 'ok') k.ok++; else if (x.res === 'rep') { if (x.disp === 'Retrabalho') k.ret++; else if (x.disp === 'Uso no estado') k.uso++; else k.ref++; } });
-      v.fc = {title:'Bateria ' + pad(fcC.num), num:pad(fcC.num), conj:fcC.conj, sub:modelo(fcC.tipo) + ' · ' + fcC.esp + ' · ' + fcC.data + ' · Turno ' + fcC.turno, status:fcC.status, chip:chip(fcC.status),
+      v.fc = {title:'Bateria ' + pad(fcC.num), num:pad(fcC.num), conj:fcC.conj, sub:modelo(fcC.tipo) + ' · ' + fcC.esp + ' · ' + (fcC.injD ? 'Enchimento ' + fcC.injD + ' · Turno ' + (fcC.injT || '—') : 'Enchimento ainda não iniciado · montada em ' + fcC.data), status:fcC.status, chip:chip(fcC.status),
         pals:this.pals(fcC, fcC.pos.some(function(x){ return x.res; }) ? 'res' : 'traco', {sel:[], focus:null, tracos:s.tracos}, null),
-        info:[{k:'Modelo', v:modelo(fcC.tipo)},{k:'Conjunto de berços', v:fcC.conj},{k:'Espessura da placa', v:fcC.placa},{k:'Fornecedor da placa', v:fcC.forn},{k:'Montagem', v:fcC.montH || '—'},{k:'Enchimento', v:(fcC.enchIni || '—') + ' – ' + (fcC.fim || '—')},{k:'Desmolde', v:(fcC.desmH || '—') + (fcC.temp ? ' · ' + fcC.temp + ' °C' : '')},{k:'Produzidos', v:'' + k.mont},{k:'Aprovados', v:'' + k.ok},{k:'Refugo', v:'' + k.ref},{k:'Retrabalho', v:'' + k.ret},{k:'Uso no estado', v:'' + k.uso}],
+        info:[{k:'Modelo', v:modelo(fcC.tipo)},{k:'Conjunto de berços', v:fcC.conj},{k:'Espessura da placa', v:fcC.placa},{k:'Fornecedor da placa', v:fcC.forn},{k:'Data da montagem', v:fcC.data || '—'},{k:'Data do enchimento', v:fcC.injD || '—'},{k:'Hora da montagem', v:fcC.montH || '—'},{k:'Hora do enchimento', v:fcC.enchIni ? fcC.enchIni + ' – ' + (fcC.fim || '…') : '—'},{k:'Desmolde', v:(fcC.desmH || '—') + (fcC.temp ? ' · ' + fcC.temp + ' °C' : '')},{k:'Produzidos', v:'' + k.mont},{k:'Aprovados', v:'' + k.ok},{k:'Refugo', v:'' + k.ref},{k:'Retrabalho', v:'' + k.ret},{k:'Uso no estado', v:'' + k.uso}],
         canDel: fcC.status !== 'Exportada', askDel:function(){ self.up(function(n){ n.modal = 'del'; n.delId = fcC.id; n.delMot = ''; n.delAdm = ''; n.delPass = ''; n.delErr = ''; }); },
         hasLotes:temLote(fcC), openEtq:function(){ self.up(function(n){ n.modal = 'etq'; n.etqF = firstInj(fcC); }); },
         tracos:this.chips(fcC, s), dims:dimsFor(fcC.esp).map(function(d){ return {label:d.l, spec:d.spec, cells:[0,1,2,3].map(function(p){ var x = palInj(fcC, p) ? fcC.dims[p][d.k] : ''; return {show:x === '' ? '—' : x, roStyle:'width:70px;' + (dimOut(d, x) ? 'color:#8a5a00;font-weight:700' : '')}; })}; }), log:fcC.log.slice().reverse().slice(0, 9)};
@@ -1110,7 +1110,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.4'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.0.5'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
