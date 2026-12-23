@@ -17,7 +17,7 @@ function fornSemear(n, tipo){ n.forns = n.forns || []; if (n.forns.some(function
   (FORN_PADRAO[tipo] || []).forEach(function(p, i){ n.forns.push({id:'f' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), tipo:tipo, nome:p, ativo:true, criado:hoje()}); }); }
 function fornOpts(s, tipo, atual){ var l = fornNomes(s, tipo).slice(); if (atual && atual !== 'N/A' && l.indexOf(atual) < 0) l.unshift(atual); return [{v:'', l:'Selecione…'}].concat(l.map(function(x){ return {v:x, l:x}; })); }
 var DIMS = [{k:'comp',l:'Comprimento',spec:'2994–3006',min:2994,max:3006},{k:'larg',l:'Largura',spec:'597,8–622,2',min:597.8,max:622.2},{k:'lin',l:'Linearidade',spec:'0–3',min:0,max:3},{k:'esp',l:'Espessura',spec:'88,5–91,5',min:88.5,max:91.5},{k:'esq',l:'Esquadro',spec:'0–3',min:0,max:3}];
-var INS = [{k:'cim',l:'Cimento',u:'kg'},{k:'eps',l:'EPS',u:'kg'},{k:'agua',l:'Água',u:'L'},{k:'sp',l:'Superplastificante',u:'L'},{k:'inc',l:'Incorporador de ar',u:'L'},{k:'fib',l:'Fibra',u:'kg'}];
+var INS = [{k:'cim',l:'Cimento',u:'kg'},{k:'eps',l:'EPS',u:'kg'},{k:'agua',l:'Água',u:'kg'},{k:'sp',l:'Superplastificante',u:'kg'},{k:'inc',l:'Incorporador de ar',u:'kg'},{k:'fib',l:'Fibra',u:'kg'}];
 var DISPC = {'Refugo':['#fbe0e0','#c24141','#8f1f1f'],'Retrabalho':['#fdf0c2','#c99a06','#5c4000'],'Uso no estado':['#dbe8fb','#2f6fb3','#163e6e']};
 var STEPS = {montagem:['Em montagem'], injecao:['Pronta p/ injeção','Em injeção'], vd:['Em cura','Em inspeção V/D','Etiquetas pendentes'], final:['Aguardando final']};
 var CHIP = {'Em montagem':['#f2f5f9','#33475e'],'Pronta p/ injeção':['#e2edf9','#1d5fa0'],'Em injeção':['#e2edf9','#1d5fa0'],'Em cura':['#fbefd6','#7a5200'],'Em inspeção V/D':['#fbefd6','#7a5200'],'Etiquetas pendentes':['#dcf1ee','#1d6b60'],'Aguardando final':['#efe6fa','#5e3a99'],'Concluída':['#dff3e7','#1f6b43'],'Exportada':['#e6e9ed','#3d4a59']};
@@ -1246,7 +1246,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.12.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.12.1'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
