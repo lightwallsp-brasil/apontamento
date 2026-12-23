@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.6.0">
+<link rel="stylesheet" href="expedicao.css?v=3.7.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -152,7 +152,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           </sc-if>
           <sc-if value="{{isTracos}}" hint-placeholder-val="{{false}}">
             <label class="lb" style="width:160px">Bateria<lw-select class="in" value="{{f.bat}}" onChange="{{setFBat}}"><lw-option value="">Todas</lw-option><sc-for list="{{batOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
-            <label class="lb" style="width:190px">Situação<lw-select class="in" value="{{f.sit}}" onChange="{{setFSit}}"><lw-option value="">Todas</lw-option><lw-option value="fora">Fora da faixa</lw-option><lw-option value="ok">Dentro da faixa</lw-option><lw-option value="multi">Usado em 2+ baterias</lw-option></lw-select></label>
+            <label class="lb" style="width:190px">Situação<lw-select class="in" value="{{f.sit}}" onChange="{{setFSit}}"><lw-option value="">Todas</lw-option><lw-option value="fora">Fora da faixa</lw-option><lw-option value="ok">Dentro da faixa</lw-option><lw-option value="multi">Usado em 2+ baterias</lw-option><lw-option value="teste">Traço de teste</lw-option></lw-select></label>
           </sc-if>
           <button class="btn2" onClick="{{clearF}}">Limpar filtros</button>
           <span style="font-size:13px;color:#4a5b70;margin-left:auto">{{listCount}}</span>
@@ -257,6 +257,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
                     <label class="lb">T. traço °C<input class="in" value="{{draft.tTraco}}" onChange="{{setTTraco}}"></label>
                     <label class="lb">T. misturador °C<input class="in" value="{{draft.tMist}}" onChange="{{setTMist}}"></label>
                   </div>
+                  <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:600;min-height:32px"><input type="checkbox" style="width:22px;height:22px" checked="{{draftTeste}}" onChange="{{setTeste}}"> Este traço é teste</label>
                   <sc-if value="{{rangeAlert}}" hint-placeholder-val="{{false}}">
                     <span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:8px;font-size:12px">{{rangeMsg}}</span>
                   </sc-if>
@@ -336,8 +337,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
               <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.mont}}</span><br><span style="font-size:12px;color:#4a5b70">montados</span></div>
               <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.naoMont}}</span><br><span style="font-size:12px;color:#4a5b70">não montados · {{cnt.nmQ}} falha mont. · {{cnt.nmM}} manut.</span></div>
             </div>
-            <label class="lb">Observação<input class="in" placeholder="Ex.: teste de cimento"></label>
-            <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" style="width:20px;height:20px"> Bateria de teste</label>
+            <label class="lb">Observação<input class="in" maxlength="200" placeholder="Ex.: placa molhada" value="{{curObs}}" onChange="{{setObs}}"></label>
             <button class="btn" onClick="{{finishMont}}" disabled="{{cantFinishMont}}">Finalizar montagem</button>
             <button class="btn2" style="color:#a12b2b;border-color:#e3b4b4" onClick="{{askDelCur}}">{{delBtnLbl}}</button>
           </sc-if>
@@ -975,13 +975,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.6.0"></script>
-<script src="js/xlsx.mini.min.js?v=3.6.0"></script>
-<script src="config.js?v=3.6.0"></script>
-<script src="js/runtime.js?v=3.6.0"></script>
-<script src="js/app.js?v=3.6.0"></script>
-<script src="js/qrcode.js?v=3.6.0"></script>
-<script src="js/expedicao.js?v=3.6.0"></script>
+<script src="js/morphdom.min.js?v=3.7.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.7.0"></script>
+<script src="config.js?v=3.7.0"></script>
+<script src="js/runtime.js?v=3.7.0"></script>
+<script src="js/app.js?v=3.7.0"></script>
+<script src="js/qrcode.js?v=3.7.0"></script>
+<script src="js/expedicao.js?v=3.7.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
