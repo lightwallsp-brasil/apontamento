@@ -900,17 +900,17 @@ class Component extends DCLogic {
       var DBK = [['< 430', -1e9, 430, 1],['430–460', 430, 460],['460–490', 460, 490],['490–520', 490, 520],['520–600', 520, 600.0001],['> 600', 600.0001, 1e9, 1]];
       var FBK = [['< 33', -1e9, 33, 1],['33–35', 33, 35],['35–37', 35, 37],['37–39', 37, 39],['39–40', 39, 40.0001],['> 40', 40.0001, 1e9, 1]];
       var bin = function(B, x){ for (var i = 0; i < B.length; i++) if (x >= B[i][1] && x < B[i][2]) return '' + i; return ''; };
-      var allD = []; s.ciclos.forEach(function(c){ if (allD.indexOf(c.data) < 0) allD.push(c.data); }); s.tracos.forEach(function(t){ if (allD.indexOf(t.data) < 0) allD.push(t.data); });
+      var allD = []; s.ciclos.forEach(function(c){ var dI = c.injD || c.data; if (allD.indexOf(dI) < 0) allD.push(dI); }); s.tracos.forEach(function(t){ if (allD.indexOf(t.data) < 0) allD.push(t.data); });
       allD.sort(function(a, b){ return dnum(a) - dnum(b); });
       var perD = DF.per === 'hoje' ? allD.slice(-1) : (DF.per === 'ontem' ? allD.slice(-2, -1) : (DF.per === '7' ? allD.slice(-7) : (DF.per === 'pers' ? allD.filter(function(d){ return (!DF.ini || dnum(d) >= dnum(DF.ini)) && (!DF.fim || dnum(d) <= dnum(DF.fim)); }) : allD)));
       v.pgScope = perD.length ? 'Período: ' + perD[0].slice(0, 5) + (perD.length > 1 ? ' a ' + perD[perD.length - 1].slice(0, 5) : '') + ' · ' + perD.length + ' dia(s)' : 'Sem dados no período';
       // linhas: 1 por berço montado
       var R = [], C = [];
-      s.ciclos.forEach(function(c){
-        var cl = 'Bateria ' + pad(c.num) + ' (' + c.data.slice(0, 5) + ' T' + c.turno + ')';
-        C.push({cid:c.id, c:c, cl:cl, day:c.data, tur:'' + c.turno, bat:'' + c.num, esp:c.esp, mod:modelo(c.tipo), status:c.status});
+      s.ciclos.forEach(function(c){ // dia e turno da injeção (enchimento), igual à tela Painéis e à BD; sem injeção ainda, vale a montagem
+        var dI = c.injD || c.data, tI = c.injT || c.turno, cl = 'Bateria ' + pad(c.num) + ' (' + dI.slice(0, 5) + ' T' + tI + ')';
+        C.push({cid:c.id, c:c, cl:cl, day:dI, tur:'' + tI, bat:'' + c.num, esp:c.esp, mod:modelo(c.tipo), status:c.status});
         c.pos.forEach(function(x){ if (!x.mont) return; var t = x.traco ? tById[x.traco] : null;
-          R.push({cid:c.id, cl:cl, day:c.data, tur:'' + c.turno, bat:'' + c.num, esp:c.esp, mod:modelo(c.tipo), status:c.status, kind:palKind(c, x.p - 1).indexOf('2P') === 0 ? '2P' : 'SP', sku:(c.sku || [])[x.p - 1] || '', pal:'' + x.p, area:(skuInfo((c.sku || [])[x.p - 1]) || {area:1.83}).area, preco:(skuInfo((c.sku || [])[x.p - 1]) || {}).preco || 0, pos:x.p + '-' + x.n, p:x.p, n:x.n, ni:!x.traco,
+          R.push({cid:c.id, cl:cl, day:dI, tur:'' + tI, bat:'' + c.num, esp:c.esp, mod:modelo(c.tipo), status:c.status, kind:palKind(c, x.p - 1).indexOf('2P') === 0 ? '2P' : 'SP', sku:(c.sku || [])[x.p - 1] || '', pal:'' + x.p, area:(skuInfo((c.sku || [])[x.p - 1]) || {area:1.83}).area, preco:(skuInfo((c.sku || [])[x.p - 1]) || {}).preco || 0, pos:x.p + '-' + x.n, p:x.p, n:x.n, ni:!x.traco,
             disp: x.res === 'ok' ? 'Aprovado' : (x.res === 'rep' ? (x.disp || 'Refugo') : ''), def: x.res === 'rep' ? (x.def || 'Sem defeito informado') : '', tid: x.traco ? '' + x.traco : '', dens: t ? bin(DBK, t.dens) : '', flow: t ? bin(FBK, t.flow) : '', fEps: t ? t.fornEps || '' : '', fCim: t ? t.fornCim || '' : '', fPla: c.forn && c.forn !== 'N/A' ? c.forn : ''}); }); });
       var SL = ['tur','bat','esp','mod','kind','pal','disp','def','fCim','fEps','fPla'], PANEL = ['kind','pal','disp','def','sku','pos','tid','dens','flow','fEps','fCim','fPla'];
       var baseR = function(r){ return perD.indexOf(r.day) >= 0 && SL.every(function(k){ return !DF[k] || r[k] === DF[k]; }); };
@@ -1210,7 +1210,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.8.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.8.1'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
