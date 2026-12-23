@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.8.1">
+<link rel="stylesheet" href="expedicao.css?v=3.9.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -251,8 +251,6 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
                     <label class="lb">Flow (cm)<input class="in" inputmode="decimal" value="{{draft.flow}}" onChange="{{setFlow}}" style="{{flowStyle}}"></label>
                     <label class="lb">Densidade EPS<input class="in" value="{{draft.densEps}}" onChange="{{setDensEps}}"></label>
                     <label class="lb">Tempo batida (min)<input class="in" value="{{draft.tempo}}" onChange="{{setTempo}}"></label>
-                    <label class="lb">Fornecedor EPS<lw-select class="in" value="{{draft.fornEps}}" onChange="{{setFornEps}}"><sc-for list="{{fornEpsOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
-                    <label class="lb">Fornecedor cimento<lw-select class="in" value="{{draft.fornCim}}" onChange="{{setFornCim}}"><sc-for list="{{fornCimOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
                     <label class="lb">EPS expansão<lw-select class="in" value="{{draft.expEps}}" onChange="{{setExpEps}}"><lw-option value="">—</lw-option><lw-option>1ª expansão</lw-option><lw-option>2ª expansão</lw-option></lw-select></label>
                     <label class="lb">T. água °C<input class="in" value="{{draft.tAgua}}" onChange="{{setTAgua}}"></label>
                     <label class="lb">T. traço °C<input class="in" value="{{draft.tTraco}}" onChange="{{setTTraco}}"></label>
@@ -263,14 +261,16 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
                     <span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:8px;font-size:12px">{{rangeMsg}}</span>
                   </sc-if>
                 </div>
-                <div style="width:270px;flex-shrink:0;display:flex;flex-direction:column;gap:8px">
+                <div style="width:420px;flex-shrink:0;display:flex;flex-direction:column;gap:8px">
                   <span style="font-size:13px;font-weight:700">Insumos utilizados</span>
-                  <div style="display:flex;gap:6px;font-size:11px;font-weight:700;color:#4a5b70"><span style="flex:1">Insumo</span><span style="width:78px">Quantidade</span><span style="width:64px">Ajuste</span></div>
+                  <div style="display:flex;gap:6px;font-size:11px;font-weight:700;color:#4a5b70"><span style="flex:1">Insumo</span><span style="width:132px">Fornecedor</span><span style="width:72px">Quantidade</span><span style="width:60px">Ajuste</span></div>
                   <sc-for list="{{insRows}}" as="ir" hint-placeholder-count="6">
                     <div style="display:flex;gap:6px;align-items:center">
                       <span style="flex:1;font-size:13px;font-weight:600;min-width:0">{{ir.label}} <span style="font-weight:400;color:#4a5b70">({{ir.u}})</span></span>
-                      <input class="in" style="width:78px" inputmode="decimal" value="{{ir.q}}" onChange="{{ir.setQ}}" aria-label="{{ir.aq}}">
-                      <input class="in" style="width:64px" inputmode="decimal" value="{{ir.a}}" onChange="{{ir.setA}}" aria-label="{{ir.aa}}">
+                      <sc-if value="{{ir.temForn}}" hint-placeholder-val="{{true}}"><lw-select class="in" style="width:132px;padding-left:6px;padding-right:4px" value="{{ir.forn}}" onChange="{{ir.setForn}}" aria-label="{{ir.fornAria}}"><sc-for list="{{ir.fornOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></sc-if>
+                      <sc-if value="{{ir.semForn}}" hint-placeholder-val="{{false}}"><span style="width:132px;font-size:12px;color:#7b8796;text-align:center">—</span></sc-if>
+                      <input class="in" style="width:72px" inputmode="decimal" value="{{ir.q}}" onChange="{{ir.setQ}}" aria-label="{{ir.aq}}">
+                      <input class="in" style="width:60px" inputmode="decimal" value="{{ir.a}}" onChange="{{ir.setA}}" aria-label="{{ir.aa}}">
                     </div>
                   </sc-for>
                 </div>
@@ -709,10 +709,10 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           <div style="flex:1;min-width:0;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden;display:flex;flex-direction:column">
             <div style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">Usuários</h2><span style="font-size:13px;color:#4a5b70">{{usrCount}}</span></div>
             <lw-table style="width:100%;border-collapse:collapse;font-size:13.5px">
-              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Nome</lw-th><lw-th class="th">Usuário</lw-th><lw-th class="th">Perfil</lw-th><lw-th class="th">Último acesso</lw-th><lw-th class="th" style="text-align:right">Registros</lw-th><lw-th class="th">Situação</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Nome</lw-th><lw-th class="th">Usuário</lw-th><lw-th class="th">Setor (perfil)</lw-th><lw-th class="th">Último acesso</lw-th><lw-th class="th" style="text-align:right">Registros</lw-th><lw-th class="th">Situação</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
               <lw-tbody>
                 <sc-for list="{{usrRows}}" as="u" hint-placeholder-count="5">
-                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{u.nome}}</lw-td><lw-td class="td">{{u.login}}</lw-td><lw-td class="td">{{u.perfil}}</lw-td><lw-td class="td">{{u.ultimo}}</lw-td><lw-td class="td" style="text-align:right">{{u.n}}</lw-td><lw-td class="td"><span style="{{u.chip}}">{{u.sit}}</span></lw-td><lw-td style="padding:5px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch"><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.reset}}">Nova senha</button><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.toggle}}" disabled="{{u.self}}">{{u.togLabel}}</button></div></lw-td></lw-tr>
+                  <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{u.nome}}</lw-td><lw-td class="td">{{u.login}}</lw-td><lw-td style="padding:5px 8px"><lw-select class="in" style="min-height:36px;min-width:150px;font-size:13px;padding-top:4px;padding-bottom:4px" value="{{u.perfil}}" onChange="{{u.setPerfil}}" disabled="{{u.perfDis}}"><sc-for list="{{u.perfOpts}}" as="o" hint-placeholder-count="7"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></lw-td><lw-td class="td">{{u.ultimo}}</lw-td><lw-td class="td" style="text-align:right">{{u.n}}</lw-td><lw-td class="td"><span style="{{u.chip}}">{{u.sit}}</span></lw-td><lw-td style="padding:5px 8px;text-align:right"><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch"><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.reset}}">Nova senha</button><button class="btn2" style="min-height:30px;font-size:12.5px;padding:0 10px;white-space:nowrap" onClick="{{u.toggle}}" disabled="{{u.self}}">{{u.togLabel}}</button></div></lw-td></lw-tr>
                 </sc-for>
               </lw-tbody>
             </lw-table>
@@ -721,7 +721,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
             <h2 style="margin:0;font-size:18px">Novo usuário</h2>
             <label class="lb">Nome completo<input class="in" value="{{nu.nome}}" onChange="{{setNuNome}}"></label>
             <label class="lb">Usuário (login)<input class="in" value="{{nu.login}}" onChange="{{setNuLogin}}" placeholder="ex.: qualidade.t2"></label>
-            <label class="lb">Perfil<lw-select class="in" value="{{nu.perfil}}" onChange="{{setNuPerfil}}"><lw-option>Montagem</lw-option><lw-option>Injeção</lw-option><lw-option>Qualidade</lw-option><lw-option>Inspeção Final</lw-option><lw-option>Expedição</lw-option><lw-option>Faturamento</lw-option><lw-option>Administrador</lw-option></lw-select></label>
+            <label class="lb">Setor (perfil)<lw-select class="in" value="{{nu.perfil}}" onChange="{{setNuPerfil}}"><lw-option>Montagem</lw-option><lw-option>Injeção</lw-option><lw-option>Qualidade</lw-option><lw-option>Inspeção Final</lw-option><lw-option>Expedição</lw-option><lw-option>Faturamento</lw-option><lw-option>Administrador</lw-option></lw-select></label>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
               <label class="lb">Senha<input class="in" type="password" value="{{nu.pass}}" onChange="{{setNuPass}}"></label>
               <label class="lb">Confirmar senha<input class="in" type="password" value="{{nu.pass2}}" onChange="{{setNuPass2}}"></label>
@@ -778,15 +778,15 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
       <sc-if value="{{isForn}}" hint-placeholder-val="{{false}}">
         <div style="flex:1;min-height:0;padding:16px 18px;display:flex;gap:14px">
           <div style="flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
-            <div><h1 style="margin:0;font-size:22px">Fornecedores</h1><span style="font-size:13px;color:#4a5b70">Aparecem nas listas da Montagem (placa cimentícia) e da Injeção (cimento e EPS). Desativar tira da lista sem mexer no que já foi lançado.</span></div>
+            <div><h1 style="margin:0;font-size:22px">Fornecedores</h1><span style="font-size:13px;color:#4a5b70">Aparecem nas listas da Montagem (placa cimentícia) e do traço na Injeção (cimento, EPS, superplastificante, incorporador de ar e fibra). Desativar ou excluir tira da lista sem mexer no que já foi lançado.</span></div>
             <sc-if value="{{semFrn}}" hint-placeholder-val="{{false}}"><span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:10px;padding:10px 12px;font-size:13px">A tabela de fornecedores ainda não existe no banco. O app está usando a lista padrão até ela ser criada.</span></sc-if>
-            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px">
               <sc-for list="{{fornGrupos}}" as="g" hint-placeholder-count="6">
                 <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:14px 16px;display:flex;flex-direction:column;gap:8px">
                   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:16px">{{g.label}}</h2><span style="font-size:12px;color:#4a5b70;white-space:nowrap">{{g.n}}</span></div>
                   <sc-if value="{{g.vazio}}" hint-placeholder-val="{{false}}"><span style="font-size:13px;color:#7b8796">Nenhum fornecedor cadastrado.</span></sc-if>
                   <sc-for list="{{g.itens}}" as="f" hint-placeholder-count="3">
-                    <div style="display:flex;align-items:center;gap:8px;border-top:1px solid #eef1f5;padding-top:6px;min-height:36px"><span style="flex:1;font-weight:600;font-size:14px">{{f.nome}}</span><span style="{{f.chip}}">{{f.sit}}</span><sc-if value="{{f.temBtn}}" hint-placeholder-val="{{false}}"><button class="btn2" style="min-height:34px;padding:0 10px;font-size:12.5px" onClick="{{f.tog}}">{{f.btn}}</button></sc-if></div>
+                    <div style="display:flex;align-items:center;gap:8px;border-top:1px solid #eef1f5;padding-top:6px;min-height:36px"><span style="flex:1;font-weight:600;font-size:14px;min-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{f.nome}}</span><span style="{{f.chip}}">{{f.sit}}</span><button class="btn2" title="Editar" style="min-height:34px;padding:0 8px;font-size:12.5px" onClick="{{f.edit}}">Editar</button><sc-if value="{{f.temBtn}}" hint-placeholder-val="{{false}}"><button class="btn2" style="min-height:34px;padding:0 8px;font-size:12.5px" onClick="{{f.tog}}">{{f.btn}}</button></sc-if><button class="btn2" style="min-height:34px;padding:0 8px;font-size:12.5px;color:#a12b2b;border-color:#e3b4b4" onClick="{{f.del}}">Excluir</button></div>
                   </sc-for>
                 </div>
               </sc-for>
@@ -958,6 +958,30 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
     </div>
   </sc-if>
 
+  <sc-if value="{{mFornEdit}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="dialog" aria-label="Editar fornecedor" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:500px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:19px">Editar fornecedor · {{fe.tipo}}</h2>
+        <label class="lb">Nome<input class="in" value="{{fe.nome}}" onChange="{{setFeNome}}"></label>
+        <span style="font-size:13px;color:#4a5b70">{{fe.usoTxt}}</span>
+        <sc-if value="{{fe.temUso}}" hint-placeholder-val="{{false}}"><label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px"><input type="checkbox" style="width:20px;height:20px;flex-shrink:0" checked="{{fe.fix}}" onChange="{{setFeFix}}"> {{fe.fixTxt}}</label></sc-if>
+        <sc-if value="{{feErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{feErrTxt}}</span></sc-if>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn2" onClick="{{cancelFe}}">Cancelar</button><button class="btn" onClick="{{salvarFe}}">Salvar</button></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{mFornDel}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="alertdialog" aria-label="Excluir fornecedor" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:500px;display:flex;flex-direction:column;gap:12px">
+        <h2 style="margin:0;font-size:19px">Excluir {{fe.antigo}} ({{fe.tipo}})?</h2>
+        <span style="font-size:14px">{{fe.delTxt}}</span>
+        <span style="font-size:12.5px;color:#4a5b70">Se for só uma pausa, prefira Desativar. A exclusão fica no Registro de atividades.</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn2" onClick="{{cancelFe}}">Cancelar</button><button class="btn" style="background:linear-gradient(180deg,#d14b4b,#a12b2b)" onClick="{{excluirFe}}">Sim, excluir</button></div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{mConc}}" hint-placeholder-val="{{false}}">
     <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
       <div role="alertdialog" aria-label="Confirmar conclusão da bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px">
@@ -1032,13 +1056,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.8.1"></script>
-<script src="js/xlsx.mini.min.js?v=3.8.1"></script>
-<script src="config.js?v=3.8.1"></script>
-<script src="js/runtime.js?v=3.8.1"></script>
-<script src="js/app.js?v=3.8.1"></script>
-<script src="js/qrcode.js?v=3.8.1"></script>
-<script src="js/expedicao.js?v=3.8.1"></script>
+<script src="js/morphdom.min.js?v=3.9.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.9.0"></script>
+<script src="config.js?v=3.9.0"></script>
+<script src="js/runtime.js?v=3.9.0"></script>
+<script src="js/app.js?v=3.9.0"></script>
+<script src="js/qrcode.js?v=3.9.0"></script>
+<script src="js/expedicao.js?v=3.9.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
