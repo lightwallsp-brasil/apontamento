@@ -134,6 +134,59 @@ function telaInsumos(s, self){
       return {l:i.l, u:i.u, q:fmt(q), a:(a > 0 ? '+' : '') + fmt(a), t:fmt(q + a), mp:np ? ((q + a) / np).toLocaleString('pt-BR', {maximumFractionDigits:3}) : '—', f:f, stF:'text-align:right;' + (f ? 'color:#8a5a00;font-weight:700;background:#fff4d6' : '')}; }),
     rows:ord.map(function(o){ var r = o.r, k = skuF(r.id), w = {data:r.d, turno:'T' + r.tu, bat:r.c ? pad(r.b) : '—', sku:r.c ? r.id || '—' : 'Sem bateria', desc:r.c ? (k ? k.d : 'SKU não informado') : 'traço não aplicado', n:o.n, nt:o.ts}; INS.forEach(function(i){ w[i.k] = fmt(o.v[i.k]); }); return w; })};
 }
+// Tela Insumos › Kg por painel: divide o peso padrão dos traços do dia entre todos os painéis injetados, para lançar no SAP no dia seguinte.
+// Cada painel vale um fator (90 mm SP inteiro = 1): espessura x rendimento do 2P x área. Kg por painel arredondado para baixo, 4 casas.
+var KG_TRACO = 1480.5, KG_ESP = {75:40 / 44, 90:1, 95:1, 120:40 / 32}, KG_REND = {SP:15.89, '2P':17.08}, KG_MIN = 3, KG_TIPOS = ['90 SP','90 2P','120 2P','120 SP','75 2P','75 SP'];
+// O ajuste do rendimento e o lançamento de cada dia ficam na tabela fornecedores (tipo 'kgdia', id kg-AAAA-MM-DD), que ignora tipos que não conhece.
+function kgId(d){ return 'kg-' + d.split('/').reverse().join('-'); }
+function kgDia(s, d){ return (s.forns || []).find(function(f){ return f.id === kgId(d); }) || null; }
+function kgCalc(s, d){
+  var trs = s.tracos.filter(function(t){ return t.data === d; }), T = {}, uso = {}, lin = {}, n = 0, nsp = 0, semF = false, ult = trs.reduce(function(m, t){ return Math.max(m, t.n); }, 0);
+  trs.forEach(function(t){ T[t.id] = t; });
+  s.ciclos.forEach(function(c){ var doDia = (c.injD || c.data) === d; c.pos.forEach(function(x){ if (!injetado(x) || !(doDia || T[x.traco])) return;
+    var k = skuF((c.sku || [])[x.p - 1]), e = k ? k.e : espN(c.esp), tp = palKind(c, x.p - 1).indexOf('SP') === 0 ? 'SP' : '2P', tam = k ? k.d.split('X').slice(0, 2).join('X') : '3000X610';
+    if (T[x.traco]) { var u = uso[x.traco] || (uso[x.traco] = {q:0, k:''}), ch = e + tp + tam; u.q++; u.k = !u.k || u.k === ch ? ch : 'misto'; }
+    if (!doDia) return; var key = e + ' ' + tp + (tam === '3000X610' ? '' : ' · ' + tam), l = lin[key];
+    if (!l) { var dm = tam.split('X'); l = lin[key] = {k:key, e:e, tp:tp, q:0, f:(KG_ESP[e] || 1) * (dm[0] * dm[1] / 1830000 || 1)}; }
+    l.q++; n++; if (tp === 'SP') nsp++; }); });
+  // rendimento do dia: traços que encheram só um tipo de 90 mm inteiro, sem os de teste e sem o último do dia (pode ter sobrado)
+  var R = {SP:[], '2P':[]}; trs.forEach(function(t){ var u = uso[t.id]; if (!u || t.teste || t.n === ult) return; if (u.k === '90SP3000X610') R.SP.push(u.q); if (u.k === '902P3000X610') R['2P'].push(u.q); });
+  var med = function(a){ return Math.round(a.reduce(function(x, y){ return x + y; }, 0) / a.length * 100) / 100; }, doDia = R.SP.length >= KG_MIN && R['2P'].length >= KG_MIN;
+  var auto = doDia ? {sp:med(R.SP), p2:med(R['2P'])} : {sp:KG_REND.SP, p2:KG_REND['2P']}, reg = kgDia(s, d), man = reg && reg.sp > 0 && reg.p2 > 0, rend = man ? {sp:reg.sp, p2:reg.p2} : auto;
+  var kg = trs.length * KG_TRACO, ks = Object.keys(lin).filter(function(k){ return KG_TIPOS.indexOf(k) < 0; }).sort(), fat = function(l){ return l.f * (l.tp === '2P' ? rend.sp / rend.p2 : 1); };
+  var eq = Object.keys(lin).reduce(function(a, k){ return a + lin[k].q * fat(lin[k]); }, 0);
+  var L = KG_TIPOS.concat(ks).map(function(k){ var l = lin[k], u = l && kg ? Math.floor(kg / eq * fat(l) * 1e4 + 1e-6) / 1e4 : 0; return {k:k, q:l ? l.q : 0, u:u, t:l ? Math.round(l.q * u * 100) / 100 : 0}; });
+  var n0 = function(x){ var q = num(String(x === undefined || x === null ? '' : x).replace('\u2212', '-').replace(/\s/g, '')); return isNaN(q) ? 0 : q; };
+  var ins = INS.map(function(i){ var q = 0, f = 0; trs.forEach(function(t){ q += n0((t.ins || {})[i.k]) + n0((t.aj || {})[i.k]); if (isNaN(num((t.ins || {})[i.k]))) f++; }); var dv = i.k === 'fib' ? nsp : n; return {k:i.k, q:Math.round(q * 1000) / 1000, m:dv ? Math.round(q / dv * 1000) / 1000 : 0, f:f}; });
+  return {tr:trs.length, kg:kg, n:n, sp:rend.sp, p2:rend.p2, org:man ? 'man' : doDia ? 'dia' : 'med', nR:[R.SP.length, R['2P'].length], lin:L, ins:ins, te:trs.filter(function(t){ return t.teste; }).length, sem95:!!lin['95 2P'] || !!lin['95 SP']};
+}
+function telaKg(s, self){
+  var F = s.fk || {}, h = dnum(hoje()), vis = {}, fx = function(x, c){ return (x || 0).toLocaleString('pt-BR', {minimumFractionDigits:c, maximumFractionDigits:c}); }, mil = function(x, c){ var a = fx(x, c).replace(/\./g, '').split(','); return a[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (a[1] ? ',' + a[1] : ''); };
+  s.ciclos.forEach(function(c){ if (c.pos.some(injetado)) vis[c.injD || c.data] = 1; }); s.tracos.forEach(function(t){ vis[t.data] = 1; });
+  var dias = Object.keys(vis).sort(function(a, b){ return dnum(b) - dnum(a); }), d = F.data || dias.find(function(x){ return dnum(x) < h; }) || dias[0] || ''; // abre no último dia já encerrado
+  if (!d) return {tem:false, vazio:true, dias:[]};
+  var at = kgCalc(s, d), reg = kgDia(s, d), sap = reg && reg.sap || null, r = sap || at, dig = !sap && F.sp !== undefined && F.sp !== null, meu = function(){ return s.user && ((s.users || []).find(function(u){ return u.login === s.user; }) || {}).nome || s.user || ''; };
+  var grava = function(n, fn){ n.forns = n.forns || []; var o = n.forns.find(function(f){ return f.id === kgId(d); }); if (!o) { o = {id:kgId(d), tipo:'kgdia', data:d}; n.forns.push(o); } fn(o); };
+  var acc = function(n, t, onde){ n.acc.push({d:hoje(), h:hhmm(), u:n.user || '', onde:onde, t:t}); };
+  var campo = function(k){ return function(e){ var val = e.target.value; self.up(function(n){ var g = n.fk; if (g.sp === undefined || g.sp === null) { g.sp = fx(at.sp, 2); g.p2 = fx(at.p2, 2); } g[k] = val; }); }; };
+  var vs = num(F.sp), v2 = num(F.p2), bom = vs >= 5 && vs <= 60 && v2 >= 5 && v2 <= 60, limpa = function(n){ n.fk.sp = null; n.fk.p2 = null; };
+  var mudou = sap && JSON.stringify([sap.tr, sap.lin]) !== JSON.stringify([at.tr, at.lin]), av = [];
+  if (mudou) av.push('Os traços ou painéis deste dia mudaram depois do lançamento. Aqui continuam os números lançados; para recalcular, toque em Reabrir.');
+  if (!sap && at.tr && at.n / at.tr > 20) av.push('Confira os traços deste dia: ' + at.tr + ' traço(s) para ' + milhar(at.n) + ' painéis é pouco.');
+  if (!sap && !at.tr && at.n) av.push('Este dia tem painéis injetados, mas nenhum traço lançado.');
+  if (!sap && at.sem95) av.push('O 95 mm ainda não tem fator definido e usa o mesmo do 90 mm.');
+  if (dnum(d) >= h) av.push('Dia em andamento: os números ainda vão mudar.');
+  return {tem:true, vazio:false, data:d, dias:dias.map(function(x){ var g = kgDia(s, x); return {v:x, l:x + (g && g.sap ? ' · lançado' : '')}; }), set_data:function(e){ var val = e.target.value; self.up(function(n){ n.fk = {data:val}; }); },
+    sp:dig ? F.sp : fx(r.sp, 2), p2:dig ? F.p2 : fx(r.p2, 2), set_sp:campo('sp'), set_p2:campo('p2'), trava:!!sap,
+    org:r.org === 'man' ? 'Ajustado neste dia' : r.org === 'dia' ? 'Calculado do dia: ' + r.nR[0] + ' traços SP e ' + r.nR[1] + ' de 2P' : 'Média de dezembro: o dia tem menos de ' + KG_MIN + ' traços de SP ou de 2P',
+    dig:dig, ruim:!bom, salvar:function(){ if (!bom) return; self.up(function(n){ grava(n, function(o){ o.sp = vs; o.p2 = v2; o.por = meu(); }); limpa(n); acc(n, 'Ajustou o rendimento de ' + d + ': SP ' + fx(vs, 2) + ' e 2P ' + fx(v2, 2) + ' painéis por traço', 'Insumos'); }, 'Rendimento de ' + d + ' salvo.'); }, cancelar:function(){ self.up(limpa); },
+    volta:!sap && !dig && at.org === 'man', voltar:function(){ self.up(function(n){ grava(n, function(o){ o.sp = null; o.p2 = null; }); acc(n, 'Voltou o rendimento de ' + d + ' para o calculado', 'Insumos'); }, 'Rendimento calculado de novo.'); },
+    podeL:!sap && !dig, naoL:dnum(d) >= h || !at.kg || !at.n, lancar:function(){ self.up(function(n){ var c = kgCalc(n, d); grava(n, function(o){ o.sap = Object.assign({em:hoje(), hora:hhmm(), por:meu()}, c); }); acc(n, 'Marcou ' + d + ' como lançado no SAP: ' + mil(c.kg, 1) + ' kg de traço em ' + c.n + ' painéis', 'Insumos'); }, d + ' marcado como lançado no SAP.'); },
+    sap:!!sap, sapTx:sap ? 'Lançado no SAP em ' + sap.em.slice(0, 5) + ' às ' + sap.hora + ' por ' + sap.por : '', reabrir:function(){ self.up(function(n){ grava(n, function(o){ o.sap = null; }); acc(n, 'Reabriu o dia ' + d + ' lançado no SAP', 'Insumos'); }, d + ' reaberto.'); },
+    av:av.join(' '), temAv:!!av.length, kg:mil(r.kg, 1) + ' kg', trs:r.tr + ' traço(s) × ' + mil(KG_TRACO, 1) + (r.te ? ' (' + r.te + ' de teste)' : ''), n:mil(r.n, 0), soma:mil(r.lin.reduce(function(a, l){ return a + l.t; }, 0), 2),
+    lin:r.lin.map(function(l){ return {k:l.k, q:mil(l.q, 0), u:l.q ? fx(l.u, 4) : '—', t:l.q ? mil(l.t, 2) : '0', st:'border-top:1px solid #e6eaef' + (l.q ? '' : ';color:#6b7b8f')}; }),
+    ins:r.ins.map(function(o){ var i = INS.find(function(q){ return q.k === o.k; }), sem = r.tr && o.f === r.tr; return {l:i.l + (o.k === 'fib' ? ' (média por SP)' : ''), q:sem ? '—' : mil(o.q, 2) + ' ' + i.u, m:sem || !o.m ? '—' : mil(o.m, 3) + ' ' + i.u, f:o.f, stF:'text-align:right;' + (o.f ? 'color:#8a5a00;font-weight:700;background:#fff4d6' : '')}; })};
+}
 function temLote(c){ return ['Etiquetas pendentes','Aguardando final','Concluída','Exportada'].indexOf(c.status) >= 0; }
 var CAP = {75:11, 90:10, 95:10, 120:8};
 function capOf(esp){ return CAP[espN(esp)] || 10; }
@@ -211,7 +264,7 @@ function initState(){
   var users = [['admin','Eduardo','Administrador','18/12 16:20'],['montagem.t1','Montagem · turno 1','Montagem','18/12 05:02'],['montagem.t2','Montagem · turno 2','Montagem','17/12 15:58'],['injecao.t1','Injeção · turno 1','Injeção','18/12 05:40'],['injecao.t2','Injeção · turno 2','Injeção','17/12 16:30'],['qualidade.t1','Qualidade · turno 1','Qualidade','18/12 14:35'],['qualidade.t2','Qualidade · turno 2','Qualidade','18/12 00:55'],['qualidade.final','Inspeção final','Inspeção Final','18/12 15:25']].map(function(u){ return {login:u[0], nome:u[1], perfil:u[2], ultimo:u[3], ativo:true}; });
   var acc = [{d:D0, h:'05:02', u:'montagem.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'05:40', u:'injecao.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'14:35', u:'qualidade.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'16:20', u:'admin', onde:'Acesso', t:'Entrou no Admin'}];
   return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', expTab:'exped', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, dfE:{per:'mes', ini:'', fim:'', mod:'', sku:'', cli:'', sit:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
-    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], forns:[], nf:{tipo:'cim', nome:''}, nfErr:'', nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, fi:{data:null, turno:'', bat:'', sku:''}, f:{data:'', turno:'', status:'', bat:'', sit:''}};
+    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], forns:[], nf:{tipo:'cim', nome:''}, nfErr:'', nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, fi:{data:null, turno:'', bat:'', sku:''}, fk:{data:null}, insTab:'kg', f:{data:'', turno:'', status:'', bat:'', sit:''}};
 }
 // Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
 var CURA_MIN = 8 * 60;
@@ -590,7 +643,7 @@ class Component extends DCLogic {
         style:'display:flex;align-items:center;gap:8px;white-space:nowrap;padding:0 12px;min-height:44px;border-radius:10px;cursor:pointer;font:500 14px Inter,system-ui,sans-serif;color:#13263f;background:#fff;' + (on ? 'border:2px solid #1d5fa0' : 'border:1px solid #e6ebf1'),
         pick:function(){ self.up(function(n){ n.etqP = 0; n.selId = c.id; n.sel = []; n.focus = null; n.draft = null; n.nbOpen = false; n.tab = 'vis'; }); }};
     }) : [];
-    Object.assign(v, {isStep:isStep, isList:!isStep && sc !== 'paineis' && sc !== 'insumos', isIns:sc === 'insumos', ip:sc === 'insumos' ? telaInsumos(s, self) : {}, isPnl:sc === 'paineis', pn:sc === 'paineis' ? telaPaineis(s, self) : {}, isExport:sc === 'export', isTracos:sc === 'tracos', noCards:isStep && v.cards.length === 0, isMont:sc === 'montagem', defs:DEFS, letters:LET.split(''),
+    Object.assign(v, {isStep:isStep, isList:!isStep && sc !== 'paineis' && sc !== 'insumos', isIns:sc === 'insumos', isKg:sc === 'insumos' && s.insTab !== 'uso', isUso:sc === 'insumos' && s.insTab === 'uso', ip:sc === 'insumos' && s.insTab === 'uso' ? telaInsumos(s, self) : {}, kg:sc === 'insumos' && s.insTab !== 'uso' ? telaKg(s, self) : {}, insTabs:[['kg','Kg por painel'],['uso','Consumo por bateria']].map(function(t){ var on = (s.insTab === 'uso' ? 'uso' : 'kg') === t[0]; return {l:t[1], st:'min-height:46px;border-radius:10px;cursor:pointer;font:700 14px Inter,system-ui,sans-serif;white-space:nowrap;padding:0 16px;border:2px solid #1a5ca6;' + (on ? 'background:linear-gradient(180deg,#2b7be0,#1a5ca6);color:#fff;box-shadow:0 4px 12px rgba(26,92,166,.30)' : 'background:#fff;color:#1a5ca6'), go:function(){ self.up(function(n){ n.insTab = t[0]; }); }}; }), isPnl:sc === 'paineis', pn:sc === 'paineis' ? telaPaineis(s, self) : {}, isExport:sc === 'export', isTracos:sc === 'tracos', noCards:isStep && v.cards.length === 0, isMont:sc === 'montagem', defs:DEFS, letters:LET.split(''),
       listTitle:{montagem:'Em montagem', injecao:'Prontas e em injeção', vd:'Em cura e em inspeção', final:'Aguardando inspeção final'}[sc] || '',
       toast:s.toast, hasToast:!!s.toast, draft:s.draft || {}, nb:s.nb, tempIn:s.tempIn, f:s.f,
       pals:[], legend:[], tracoChips:[], focus:{}, dimPals:[], dispBtns:[], insRows:[]});
@@ -1219,7 +1272,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.9.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.10.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
