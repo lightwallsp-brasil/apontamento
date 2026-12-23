@@ -613,7 +613,7 @@ class Component extends DCLogic {
         go:function(){ self.up(function(n){ n.screen = k; n.sel = []; n.focus = null; n.draft = null; n.modal = null; n.nbOpen = false; n.tab = 'vis'; n.page = 0; var stp = STEPS[k]; var f = stp ? n.ciclos.find(function(c){ return stp.indexOf(c.status) >= 0; }) : null; n.selId = f ? f.id : null; }); }}; };
     var v = {clock:hoje() + ' ' + hhmm(), turnoNow:turnoAgora(), delBtnLbl:isAdmU ? 'Excluir bateria' : 'Excluir bateria (admin)'};
     v.nav = [['montagem','Montagem'],['injecao','Injeção'],['vd','Inspeção V/D'],['final','Inspeção Final']].map(function(d){ return navItem(d[0], d[1], s.ciclos.filter(function(c){ return STEPS[d[0]].indexOf(c.status) >= 0; }).length); });
-    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === diaProd() ? c.pos.filter(injetado).length : 0); }, 0)), navItem('insumos', 'Insumos', '')];
+    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias', s.ciclos.length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === diaProd() ? c.pos.filter(injetado).length : 0); }, 0)), navItem('insumos', 'Insumos', '')];
     v.cards = isStep ? s.ciclos.filter(function(c){ return st.indexOf(c.status) >= 0; }).map(function(c){
       var on = cur && c.id === cur.id;
       return {title:'Bateria ' + pad(c.num), status:c.status, chip:chip(c.status).replace('align-self:flex-start;', ''),
@@ -797,8 +797,8 @@ class Component extends DCLogic {
         densStyle:'text-align:right;' + (dB ? 'color:#8a5a00;font-weight:700;background:#fff4d6' : ''), flowStyle:'text-align:right;' + (fB ? 'color:#8a5a00;font-weight:700;background:#fff4d6' : ''),
         where: w.length ? w.map(function(x){ return x.bat.split(' (')[0] + ': ' + x.pos; }).join(' · ') : 'sem bateria',
         open:function(){ self.up(function(n){ n.modal = 'traco'; n.mTid = t.id; }); }}; });
-    v.listH1 = sc === 'tracos' ? 'Traços' : 'Baterias e exportação';
-    v.listP = sc === 'tracos' ? 'Todos os traços lançados, com parâmetros, insumos e onde cada um foi aplicado. Toque em Detalhes para ver tudo.' : 'Toque em "Ver ficha" para ver tudo o que foi feito na bateria. O botão grava as concluídas nas tabelas BD_Bateria, BD_Falha e BD_Traco.';
+    v.listH1 = sc === 'tracos' ? 'Traços' : 'Baterias';
+    v.listP = sc === 'tracos' ? 'Todos os traços lançados, com parâmetros, insumos e onde cada um foi aplicado. Toque em Detalhes para ver tudo.' : 'Toque em "Ver ficha" para ver tudo o que foi feito na bateria. A exportação para a BD_Operacional fica no painel administrativo.';
     v.listCount = sc === 'tracos' ? trs.length + ' traço(s)' : cic.length + ' bateria(s)';
     v.listEmpty = (sc === 'tracos' && trs.length === 0) || (sc === 'export' && cic.length === 0);
     var PER = 11, allR = sc === 'tracos' ? v.trRows : v.expRows, pgN = Math.max(1, Math.ceil(allR.length / PER)), pg = Math.min(s.page || 0, pgN - 1);
@@ -1250,7 +1250,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.13.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.13.1'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };

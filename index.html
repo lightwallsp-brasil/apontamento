@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.13.0">
+<link rel="stylesheet" href="expedicao.css?v=3.13.1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -154,9 +154,6 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
             <h1 style="margin:0;font-size:23px">{{listH1}}</h1>
             <lw-p style="margin:4px 0 0;color:#4a5b70;font-size:14px">{{listP}}</lw-p>
           </div>
-          <sc-if value="{{isExport}}" hint-placeholder-val="{{false}}">
-            <button class="btn" onClick="{{exportar}}" disabled="{{noExport}}" style="flex-shrink:0">Exportar {{exportCount}} concluída(s)</button>
-          </sc-if>
         </div>
         <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
           <label class="lb" style="width:170px">Data<lw-select class="in" value="{{f.data}}" onChange="{{setFData}}"><lw-option value="">Todas</lw-option><sc-for list="{{dateOpts}}" as="o" hint-placeholder-count="2"><lw-option value="{{o}}">{{o}}</lw-option></sc-for></lw-select></label>
@@ -1007,7 +1004,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           <div style="background:#dcebfa;border-radius:8px;padding:8px 2px"><span style="font-size:20px;font-weight:700">{{cc.uso}}</span><br><span style="font-size:11px">uso no estado</span></div>
         </div>
         <sc-if value="{{ccAlert}}" hint-placeholder-val="{{false}}"><div style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:10px;padding:10px 12px;font-size:13.5px">{{cc.alerta}}</div></sc-if>
-        <span style="font-size:15px">Depois de concluída, a bateria sai da Inspeção final e fica pronta para exportar. Confirma?</span>
+        <span style="font-size:15px">Depois de concluída, a bateria sai da Inspeção final e fica pronta para a exportação no painel administrativo. Confirma?</span>
         <div style="display:flex;gap:10px;justify-content:flex-end">
           <button class="btn2" onClick="{{cancelConcluir}}">Voltar e revisar</button>
           <button class="btn" onClick="{{concluir}}">Sim, concluir bateria</button>
@@ -1069,13 +1066,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.13.0"></script>
-<script src="js/xlsx.mini.min.js?v=3.13.0"></script>
-<script src="config.js?v=3.13.0"></script>
-<script src="js/runtime.js?v=3.13.0"></script>
-<script src="js/app.js?v=3.13.0"></script>
-<script src="js/qrcode.js?v=3.13.0"></script>
-<script src="js/expedicao.js?v=3.13.0"></script>
+<script src="js/morphdom.min.js?v=3.13.1"></script>
+<script src="js/xlsx.mini.min.js?v=3.13.1"></script>
+<script src="config.js?v=3.13.1"></script>
+<script src="js/runtime.js?v=3.13.1"></script>
+<script src="js/app.js?v=3.13.1"></script>
+<script src="js/qrcode.js?v=3.13.1"></script>
+<script src="js/expedicao.js?v=3.13.1"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
