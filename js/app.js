@@ -157,8 +157,8 @@ function telaKg(s, self){
     org:r.org === 'man' ? 'Ajustado neste dia' : r.org === 'dia' ? 'Calculado do dia: ' + r.nR[0] + ' traços SP e ' + r.nR[1] + ' de 2P' : 'Média de dezembro: o dia tem menos de ' + KG_MIN + ' traços de SP ou de 2P',
     dig:dig, ruim:!bom, salvar:function(){ if (!bom) return; self.up(function(n){ grava(n, function(o){ o.sp = vs; o.p2 = v2; o.por = meu(); }); limpa(n); acc(n, 'Ajustou o rendimento de ' + d + ': SP ' + fx(vs, 2) + ' e 2P ' + fx(v2, 2) + ' painéis por traço', 'Insumos'); }, 'Rendimento de ' + d + ' salvo.'); }, cancelar:function(){ self.up(limpa); },
     volta:!dig && r.org === 'man', voltar:function(){ self.up(function(n){ grava(n, function(o){ o.sp = null; o.p2 = null; }); acc(n, 'Voltou o rendimento de ' + d + ' para o calculado', 'Insumos'); }, 'Rendimento calculado de novo.'); },
-    av:av.join(' '), temAv:!!av.length, kg:mil(r.kg, 1) + ' kg', trs:r.tr + ' traço(s) × ' + mil(KG_TRACO, 1) + (r.te ? ' (' + r.te + ' de teste)' : ''), n:mil(r.n, 0), nb:r.nb + ' bateria(s)', soma:mil(r.lin.reduce(function(a, l){ return a + l.t; }, 0), 2),
-    lin:r.lin.map(function(l){ return {k:l.k, q:mil(l.q, 0), u:l.q ? fx(l.u, 4) : '—', t:l.q ? mil(l.t, 2) : '0', st:'border-top:1px solid #e6eaef' + (l.q ? '' : ';color:#6b7b8f')}; }),
+    av:av.join(' '), temAv:!!av.length, kg:mil(r.kg, 1) + ' kg', ntr:mil(r.tr, 0), trs:mil(KG_TRACO, 1) + ' kg cada' + (r.te ? ' · ' + r.te + ' de teste' : ''), n:mil(r.n, 0), nb:mil(r.nb, 0), soma:mil(r.lin.reduce(function(a, l){ return a + l.t; }, 0), 2),
+    lin:r.lin.filter(function(l){ return l.q || r.lin.length <= KG_TIPOS.length + 1; }).map(function(l){ return {k:l.k, q:mil(l.q, 0), u:l.q ? fx(l.u, 4) : '—', t:l.q ? mil(l.t, 2) : '0', st:'border-top:1px solid #e6eaef' + (l.q ? '' : ';color:#6b7b8f')}; }),
     ins:r.ins.map(function(o){ var i = INS.find(function(q){ return q.k === o.k; }), md = function(x){ return sem || !x ? '—' : mil(x, 3) + ' ' + i.u; }, sem = r.tr && o.f === r.tr; return {l:i.l + (o.k === 'fib' ? ' (só SP)' : ''), q:sem ? '—' : mil(o.q, 2) + ' ' + i.u, m:md(o.m), mb:md(o.mb)}; })};
 }
 function temLote(c){ return ['Etiquetas pendentes','Aguardando final','Concluída','Exportada'].indexOf(c.status) >= 0; }
@@ -1246,7 +1246,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.11.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.12.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
