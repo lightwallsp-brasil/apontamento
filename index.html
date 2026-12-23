@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.10.0">
+<link rel="stylesheet" href="expedicao.css?v=3.11.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -106,22 +106,18 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
     </sc-if>
     <sc-if value="{{isIns}}" hint-placeholder-val="{{false}}">
       <main class="pnt" style="flex:1;min-width:0;padding:18px 22px;display:flex;flex-direction:column;gap:12px;overflow:hidden">
-        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px"><div><h1 style="margin:0;font-size:23px">Insumos</h1><sc-if value="{{isKg}}" hint-placeholder-val="{{true}}"><lw-p style="margin:4px 0 0;color:#4a5b70;font-size:14px">Peso dos traços do dia dividido entre todos os painéis injetados, por tipo. Base para o lançamento no SAP.</lw-p></sc-if><sc-if value="{{isUso}}" hint-placeholder-val="{{false}}"><lw-p style="margin:4px 0 0;color:#4a5b70;font-size:14px">Consumo lançado nos traços, com o ajuste somado, pela data do traço. Se o traço encheu mais de uma bateria ou SKU, o consumo é dividido pelo número de painéis.</lw-p></sc-if></div>
-          <div style="display:flex;gap:8px;flex-shrink:0"><sc-for list="{{insTabs}}" as="t" hint-placeholder-count="2"><button onClick="{{t.go}}" style="{{t.st}}">{{t.l}}</button></sc-for></div></div>
-        <sc-if value="{{isKg}}" hint-placeholder-val="{{true}}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px"><div><h1 style="margin:0;font-size:23px">Insumos</h1><lw-p style="margin:4px 0 0;color:#4a5b70;font-size:14px">Peso dos traços do dia dividido entre todos os painéis injetados, por tipo. Base para o lançamento no SAP.</lw-p></div></div>
         <sc-if value="{{kg.tem}}" hint-placeholder-val="{{true}}">
           <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
             <label class="lb" style="width:190px">Data da injeção<lw-select class="in" value="{{kg.data}}" onChange="{{kg.set_data}}"><sc-for list="{{kg.dias}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
-            <label class="lb" style="width:112px">Painéis/traço SP<input class="in" inputmode="decimal" value="{{kg.sp}}" onChange="{{kg.set_sp}}" disabled="{{kg.trava}}"></label>
-            <label class="lb" style="width:112px">Painéis/traço 2P<input class="in" inputmode="decimal" value="{{kg.p2}}" onChange="{{kg.set_p2}}" disabled="{{kg.trava}}"></label>
+            <label class="lb" style="width:112px">Painéis/traço SP<input class="in" inputmode="decimal" value="{{kg.sp}}" onChange="{{kg.set_sp}}"></label>
+            <label class="lb" style="width:112px">Painéis/traço 2P<input class="in" inputmode="decimal" value="{{kg.p2}}" onChange="{{kg.set_p2}}"></label>
             <sc-if value="{{kg.dig}}" hint-placeholder-val="{{false}}"><button class="btn" style="min-height:44px" onClick="{{kg.salvar}}" disabled="{{kg.ruim}}">Salvar rendimento</button><button class="btn2" onClick="{{kg.cancelar}}">Cancelar</button></sc-if>
             <sc-if value="{{kg.volta}}" hint-placeholder-val="{{false}}"><button class="btn2" onClick="{{kg.voltar}}">Usar o calculado</button></sc-if>
             <span style="font-size:13px;color:#4a5b70;flex:1;min-width:120px;align-self:center">{{kg.org}}</span>
-            <sc-if value="{{kg.podeL}}" hint-placeholder-val="{{true}}"><button class="btn" style="min-height:44px" onClick="{{kg.lancar}}" disabled="{{kg.naoL}}">Marcar como lançado no SAP</button></sc-if>
-            <sc-if value="{{kg.sap}}" hint-placeholder-val="{{false}}"><span style="font-size:13px;font-weight:600;color:#17633a;background:#e4f5ea;border-radius:10px;padding:8px 12px;max-width:230px">{{kg.sapTx}}</span><button class="btn2" onClick="{{kg.reabrir}}">Reabrir</button></sc-if>
           </div>
           <sc-if value="{{kg.temAv}}" hint-placeholder-val="{{false}}"><div style="background:#fff4d6;border:1px solid #e3c36a;color:#5c4000;border-radius:10px;padding:10px 14px;font-size:13.5px;font-weight:600">{{kg.av}}</div></sc-if>
-          <div style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;min-height:0;align-items:start">
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px;min-height:0;align-items:start">
             <div style="display:flex;flex-direction:column;gap:10px;min-height:0;max-height:100%">
               <h2 style="margin:2px 0 -2px;font-size:16px">Peso por tipo de painel</h2>
               <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);min-height:0;overflow:auto">
@@ -134,45 +130,17 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
               <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 16px;display:flex;align-items:baseline;gap:12px;flex-shrink:0"><span style="font-size:14px;font-weight:600;white-space:nowrap">Peso total dos traços</span><b style="font-size:24px;letter-spacing:-.015em;white-space:nowrap">{{kg.kg}}</b><span style="font-size:13px;color:#4a5b70;margin-left:auto">{{kg.trs}}</span></div>
             </div>
             <div style="display:flex;flex-direction:column;gap:10px;min-height:0">
-              <h2 style="margin:2px 0 -2px;font-size:16px">Insumos do dia</h2>
+              <h2 style="margin:2px 0 -2px;font-size:16px">Insumos do dia <span style="font-size:13px;font-weight:400;color:#4a5b70">{{kg.nb}}</span></h2>
               <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden">
                 <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
-                  <lw-thead><lw-tr><lw-th class="th pnh">Insumo</lw-th><lw-th class="th pnh" style="text-align:right">Quantidade</lw-th><lw-th class="th pnh" style="text-align:right">Média por painel</lw-th><lw-th class="th pnh" style="text-align:right">Sem lançar</lw-th></lw-tr></lw-thead>
-                  <lw-tbody><sc-for list="{{kg.ins}}" as="r" hint-placeholder-count="6"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{r.l}}</lw-td><lw-td class="td" style="text-align:right;font-weight:700;white-space:nowrap">{{r.q}}</lw-td><lw-td class="td" style="text-align:right;white-space:nowrap">{{r.m}}</lw-td><lw-td class="td" style="{{r.stF}}">{{r.f}}</lw-td></lw-tr></sc-for></lw-tbody>
+                  <lw-thead><lw-tr><lw-th class="th pnh">Insumo</lw-th><lw-th class="th pnh" style="text-align:right">Quantidade</lw-th><lw-th class="th pnh" style="text-align:right">Média por painel</lw-th><lw-th class="th pnh" style="text-align:right">Média por bateria</lw-th></lw-tr></lw-thead>
+                  <lw-tbody><sc-for list="{{kg.ins}}" as="r" hint-placeholder-count="6"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{r.l}}</lw-td><lw-td class="td" style="text-align:right;font-weight:700;white-space:nowrap">{{r.q}}</lw-td><lw-td class="td" style="text-align:right;white-space:nowrap">{{r.m}}</lw-td><lw-td class="td" style="text-align:right;white-space:nowrap">{{r.mb}}</lw-td></lw-tr></sc-for></lw-tbody>
                 </lw-table>
               </div>
             </div>
           </div>
         </sc-if>
         <sc-if value="{{kg.vazio}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;color:#4a5b70">Nenhum painel injetado ainda.</span></sc-if>
-        </sc-if>
-        <sc-if value="{{isUso}}" hint-placeholder-val="{{false}}">
-        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
-          <label class="lb" style="width:150px">Data do traço<lw-select class="in" value="{{ip.data}}" onChange="{{ip.set_data}}"><lw-option value="">Todas</lw-option><sc-for list="{{ip.dias}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
-          <label class="lb" style="width:112px">Turno<lw-select class="in" value="{{ip.turno}}" onChange="{{ip.set_turno}}"><lw-option value="">Todos</lw-option><lw-option value="1">Turno 1</lw-option><lw-option value="2">Turno 2</lw-option></lw-select></label>
-          <label class="lb" style="width:125px">Bateria<lw-select class="in" value="{{ip.bat}}" onChange="{{ip.set_bat}}"><lw-option value="">Todas</lw-option><sc-for list="{{ip.bats}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
-          <label class="lb" style="width:215px">SKU<lw-select class="in" value="{{ip.sku}}" onChange="{{ip.set_sku}}"><lw-option value="">Todos</lw-option><sc-for list="{{ip.skus}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
-          <button class="btn2" onClick="{{ip.limpar}}">Limpar filtros</button>
-          <span style="font-size:13px;color:#4a5b70;margin-left:auto">{{ip.total}}</span>
-        </div>
-        <sc-if value="{{ip.tem}}" hint-placeholder-val="{{true}}">
-          <h2 style="margin:2px 0 -4px;font-size:16px">Total por insumo</h2>
-          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);flex-shrink:0;overflow:hidden" class="pnc">
-            <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
-              <lw-thead><lw-tr><lw-th class="th pnh">Insumo</lw-th><lw-th class="th pnh" style="text-align:right">Lançado</lw-th><lw-th class="th pnh" style="text-align:right">Ajuste</lw-th><lw-th class="th pnh" style="text-align:right">Total</lw-th><lw-th class="th pnh">Unidade</lw-th><lw-th class="th pnh" style="text-align:right">Média por painel</lw-th><lw-th class="th pnh" style="text-align:right">Traços sem lançamento</lw-th></lw-tr></lw-thead>
-              <lw-tbody><sc-for list="{{ip.res}}" as="r" hint-placeholder-count="4"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="font-weight:600">{{r.l}}</lw-td><lw-td class="td" style="text-align:right;">{{r.q}}</lw-td><lw-td class="td" style="text-align:right;">{{r.a}}</lw-td><lw-td class="td" style="text-align:right;font-weight:700">{{r.t}}</lw-td><lw-td class="td" style="">{{r.u}}</lw-td><lw-td class="td" style="text-align:right;">{{r.mp}}</lw-td><lw-td class="td" style="{{r.stF}}">{{r.f}}</lw-td></lw-tr></sc-for></lw-tbody>
-            </lw-table>
-          </div>
-          <h2 style="margin:2px 0 -4px;font-size:16px">Por bateria e SKU</h2>
-          <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);min-height:0;overflow:auto">
-            <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
-              <lw-thead><lw-tr><lw-th class="th pnh">Data</lw-th><lw-th class="th pnh">Turno</lw-th><lw-th class="th pnh">Bateria</lw-th><lw-th class="th pnh">SKU</lw-th><lw-th class="th pnh" style="text-align:right">Painéis</lw-th><lw-th class="th pnh" style="text-align:right">Traços</lw-th><lw-th class="th pnh" style="text-align:right">Cimento (kg)</lw-th><lw-th class="th pnh" style="text-align:right">EPS (kg)</lw-th><lw-th class="th pnh" style="text-align:right">Água (L)</lw-th><lw-th class="th pnh" style="text-align:right">Superplast. (L)</lw-th><lw-th class="th pnh" style="text-align:right">Incorp. ar (L)</lw-th><lw-th class="th pnh" style="text-align:right">Fibra (kg)</lw-th></lw-tr></lw-thead>
-              <lw-tbody><sc-for list="{{ip.rows}}" as="r" hint-placeholder-count="4"><lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td" style="">{{r.data}}</lw-td><lw-td class="td" style="">{{r.turno}}</lw-td><lw-td class="td" style="font-weight:600">{{r.bat}}</lw-td><lw-td class="td"><b style="font-weight:600">{{r.sku}}</b><br><span style="font-size:12px;color:#4a5b70;white-space:nowrap">{{r.desc}}</span></lw-td><lw-td class="td" style="text-align:right;">{{r.n}}</lw-td><lw-td class="td" style="text-align:right;">{{r.nt}}</lw-td><lw-td class="td" style="text-align:right;">{{r.cim}}</lw-td><lw-td class="td" style="text-align:right;">{{r.eps}}</lw-td><lw-td class="td" style="text-align:right;">{{r.agua}}</lw-td><lw-td class="td" style="text-align:right;">{{r.sp}}</lw-td><lw-td class="td" style="text-align:right;">{{r.inc}}</lw-td><lw-td class="td" style="text-align:right;">{{r.fib}}</lw-td></lw-tr></sc-for></lw-tbody>
-            </lw-table>
-          </div>
-        </sc-if>
-        <sc-if value="{{ip.vazio}}" hint-placeholder-val="{{false}}"><span style="font-size:14px;color:#4a5b70">Nenhum traço com esses filtros.</span></sc-if>
-        </sc-if>
       </main>
     </sc-if>
     <sc-if value="{{isList}}" hint-placeholder-val="{{false}}">
@@ -1097,13 +1065,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.10.0"></script>
-<script src="js/xlsx.mini.min.js?v=3.10.0"></script>
-<script src="config.js?v=3.10.0"></script>
-<script src="js/runtime.js?v=3.10.0"></script>
-<script src="js/app.js?v=3.10.0"></script>
-<script src="js/qrcode.js?v=3.10.0"></script>
-<script src="js/expedicao.js?v=3.10.0"></script>
+<script src="js/morphdom.min.js?v=3.11.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.11.0"></script>
+<script src="config.js?v=3.11.0"></script>
+<script src="js/runtime.js?v=3.11.0"></script>
+<script src="js/app.js?v=3.11.0"></script>
+<script src="js/qrcode.js?v=3.11.0"></script>
+<script src="js/expedicao.js?v=3.11.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
