@@ -1,5 +1,5 @@
 // Guarda os arquivos do app para funcionar sem internet.
-var CACHE = 'apontamento-v3.8.1';
+var CACHE = 'apontamento-v3.9.0';
 var FILES = ["./", "index.html", "manifest.webmanifest", "logo.png", "js/morphdom.min.js", "js/xlsx.mini.min.js", "js/runtime.js", "js/app.js", "js/qrcode.js", "js/expedicao.js", "js/jspdf.umd.min.js", "expedicao.css", "config.js", "icons/icon-192.png", "icons/icon-512.png", "fonts/inter-latin-400-normal.woff2", "fonts/inter-latin-500-normal.woff2", "fonts/inter-latin-600-normal.woff2", "fonts/inter-latin-700-normal.woff2"];
 self.addEventListener('install', function(e){ e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(FILES); }).then(function(){ return self.skipWaiting(); })); });
 self.addEventListener('activate', function(e){ e.waitUntil(caches.keys().then(function(ks){ return Promise.all(ks.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); })); }).then(function(){ return self.clients.claim(); })); });
