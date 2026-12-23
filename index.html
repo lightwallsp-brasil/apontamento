@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.12.1">
+<link rel="stylesheet" href="expedicao.css?v=3.13.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -174,7 +174,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
         <sc-if value="{{isExport}}" hint-placeholder-val="{{false}}">
           <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);overflow:hidden">
             <lw-table style="width:100%;border-collapse:collapse;font-size:14px">
-              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Data</lw-th><lw-th class="th">Turno</lw-th><lw-th class="th">Bateria</lw-th><lw-th class="th">Tipo</lw-th><lw-th class="th">Status</lw-th><lw-th class="th" style="text-align:right">Aprov. / Prod.</lw-th><lw-th class="th" style="text-align:right">Linhas BAT/FAL/TRA</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
+              <lw-thead><lw-tr style="background:#f2f5f9;color:#4a5b70"><lw-th class="th">Data injeção</lw-th><lw-th class="th">Turno</lw-th><lw-th class="th">Bateria</lw-th><lw-th class="th">Tipo</lw-th><lw-th class="th">Status</lw-th><lw-th class="th" style="text-align:right">Aprov. / Prod.</lw-th><lw-th class="th" style="text-align:right">Linhas BAT/FAL/TRA</lw-th><lw-th class="th"></lw-th></lw-tr></lw-thead>
               <lw-tbody>
                 <sc-for list="{{expRows}}" as="r" hint-placeholder-count="4">
                   <lw-tr style="border-top:1px solid #e6eaef"><lw-td class="td">{{r.data}}</lw-td><lw-td class="td">{{r.turno}}</lw-td><lw-td class="td" style="font-weight:600">{{r.bat}}</lw-td><lw-td class="td">{{r.tipo}}</lw-td><lw-td class="td"><span style="{{r.chip}}">{{r.status}}</span></lw-td><lw-td class="td" style="text-align:right">{{r.aprov}}</lw-td><lw-td class="td" style="text-align:right">{{r.linhas}}</lw-td><lw-td style="padding:5px 12px;text-align:right"><button class="btn2" onClick="{{r.ficha}}">Ver ficha</button></lw-td></lw-tr>
@@ -1069,13 +1069,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.12.1"></script>
-<script src="js/xlsx.mini.min.js?v=3.12.1"></script>
-<script src="config.js?v=3.12.1"></script>
-<script src="js/runtime.js?v=3.12.1"></script>
-<script src="js/app.js?v=3.12.1"></script>
-<script src="js/qrcode.js?v=3.12.1"></script>
-<script src="js/expedicao.js?v=3.12.1"></script>
+<script src="js/morphdom.min.js?v=3.13.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.13.0"></script>
+<script src="config.js?v=3.13.0"></script>
+<script src="js/runtime.js?v=3.13.0"></script>
+<script src="js/app.js?v=3.13.0"></script>
+<script src="js/qrcode.js?v=3.13.0"></script>
+<script src="js/expedicao.js?v=3.13.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');
