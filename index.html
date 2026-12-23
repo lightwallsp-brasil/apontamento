@@ -7,7 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Apontamento de produção · Lightwall</title>
-<link rel="stylesheet" href="expedicao.css?v=3.7.0">
+<link rel="stylesheet" href="expedicao.css?v=3.8.0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -40,6 +40,7 @@ a{color:#1d5fa0}a:hover{color:#0f2742}
 
 html,body{height:100%;background:#0b223d;overflow:hidden}
 #stage{position:fixed;left:0;top:0;width:1280px;height:800px;transform-origin:0 0}
+@keyframes lwPulse{0%,100%{box-shadow:0 0 0 2px rgba(245,195,92,.35)}50%{box-shadow:0 0 0 7px rgba(245,195,92,.65)}}
 </style>
 </head>
 <body>
@@ -250,8 +251,8 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
                     <label class="lb">Flow (cm)<input class="in" inputmode="decimal" value="{{draft.flow}}" onChange="{{setFlow}}" style="{{flowStyle}}"></label>
                     <label class="lb">Densidade EPS<input class="in" value="{{draft.densEps}}" onChange="{{setDensEps}}"></label>
                     <label class="lb">Tempo batida (min)<input class="in" value="{{draft.tempo}}" onChange="{{setTempo}}"></label>
-                    <label class="lb">Fornecedor EPS<lw-select class="in" value="{{draft.fornEps}}" onChange="{{setFornEps}}"><lw-option value="">—</lw-option><lw-option>New Pop</lw-option><lw-option>King</lw-option></lw-select></label>
-                    <label class="lb">Fornecedor cimento<lw-select class="in" value="{{draft.fornCim}}" onChange="{{setFornCim}}"><lw-option value="">—</lw-option><lw-option>CSN</lw-option><lw-option>Nacional</lw-option><lw-option>Votorantim</lw-option><lw-option>Inter</lw-option></lw-select></label>
+                    <label class="lb">Fornecedor EPS<lw-select class="in" value="{{draft.fornEps}}" onChange="{{setFornEps}}"><sc-for list="{{fornEpsOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+                    <label class="lb">Fornecedor cimento<lw-select class="in" value="{{draft.fornCim}}" onChange="{{setFornCim}}"><sc-for list="{{fornCimOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
                     <label class="lb">EPS expansão<lw-select class="in" value="{{draft.expEps}}" onChange="{{setExpEps}}"><lw-option value="">—</lw-option><lw-option>1ª expansão</lw-option><lw-option>2ª expansão</lw-option></lw-select></label>
                     <label class="lb">T. água °C<input class="in" value="{{draft.tAgua}}" onChange="{{setTAgua}}"></label>
                     <label class="lb">T. traço °C<input class="in" value="{{draft.tTraco}}" onChange="{{setTTraco}}"></label>
@@ -322,8 +323,9 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
             <label class="lb">Espessura do painel<lw-select class="in" value="{{nb.esp}}" onChange="{{setNbEsp}}"><lw-option>90 mm</lw-option><lw-option>75 mm</lw-option><lw-option>95 mm</lw-option><lw-option>120 mm</lw-option></lw-select></label>
             <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
               <label class="lb">Esp. da placa<lw-select class="in" value="{{nbPlaca}}" onChange="{{setNbPlaca}}" disabled="{{isSP}}"><lw-option>N/A</lw-option><lw-option>5 mm</lw-option><lw-option>6 mm</lw-option><lw-option>7 mm</lw-option><lw-option>8 mm</lw-option></lw-select></label>
-              <label class="lb">Fornecedor da placa<input class="in" value="{{nbForn}}" onChange="{{setNbForn}}" disabled="{{isSP}}" placeholder="Nome do fornecedor"></label>
+              <label class="lb">Fornecedor da placa<lw-select class="in" value="{{nbForn}}" onChange="{{setNbForn}}" disabled="{{isSP}}" style="{{nbFornSt}}"><sc-for list="{{fornPlaOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
             </div>
+<sc-if value="{{nbFornFalta}}" hint-placeholder-val="{{false}}"><span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:8px;padding:7px 9px;font-size:12.5px">Selecione o fornecedor da placa cimentícia para criar a bateria.</span></sc-if>
 <span style="font-size:12px;color:#4a5b70">{{nbHint}}</span>
             <button class="btn" onClick="{{criar}}" disabled="{{cantCriar}}">Criar bateria</button>
           </sc-if>
@@ -338,6 +340,9 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
               <div style="flex:1;background:#f2f4f7;border-radius:10px;padding:10px"><span style="font-size:22px;font-weight:700">{{cnt.naoMont}}</span><br><span style="font-size:12px;color:#4a5b70">não montados · {{cnt.nmQ}} falha mont. · {{cnt.nmM}} manut.</span></div>
             </div>
             <label class="lb">Observação<input class="in" maxlength="200" placeholder="Ex.: placa molhada" value="{{curObs}}" onChange="{{setObs}}"></label>
+            <sc-if value="{{curFornFalta}}" hint-placeholder-val="{{false}}">
+              <label class="lb">Fornecedor da placa (obrigatório)<lw-select class="in" value="{{curForn}}" onChange="{{setCurForn}}" style="border:2px solid #d9a400;background:#fffaf0"><sc-for list="{{curFornOpts}}" as="o" hint-placeholder-count="3"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+            </sc-if>
             <button class="btn" onClick="{{finishMont}}" disabled="{{cantFinishMont}}">Finalizar montagem</button>
             <button class="btn2" style="color:#a12b2b;border-color:#e3b4b4" onClick="{{askDelCur}}">{{delBtnLbl}}</button>
           </sc-if>
@@ -396,10 +401,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           </sc-if>
 
           <sc-if value="{{pVd}}" hint-placeholder-val="{{false}}">
-            <div style="display:flex;background:#f2f5f9;border-radius:10px;padding:3px">
-              <button onClick="{{tabVisual}}" style="{{tabVisStyle}}">Visual</button>
-              <button onClick="{{tabDim}}" style="{{tabDimStyle}}">Dimens. {{dimDone}}/{{dimReq}}</button>
+            <div style="display:flex;gap:8px">
+              <button onClick="{{tabVisual}}" style="{{tabVisStyle}}">Visual {{visTag}}</button>
+              <button onClick="{{tabDim}}" style="{{tabDimStyle}}">Dimensional {{dimTag}}</button>
             </div>
+            <sc-if value="{{vdNudge}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{tabDim}}" style="text-align:left;background:#fff4d6;border:2px solid #d9a400;color:#5c4000;border-radius:10px;padding:10px 12px;font:600 13.5px Inter,system-ui,sans-serif;cursor:pointer">Visual concluído. Falta a medição <b>Dimensional</b> ({{dimTag}} cotas). Toque aqui para medir.</button>
+            </sc-if>
           </sc-if>
           <sc-if value="{{pFinal}}" hint-placeholder-val="{{false}}">
             <h2 style="margin:0;font-size:17px">Inspeção final</h2>
@@ -466,7 +474,7 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
           </sc-if>
           <sc-if value="{{pFinal}}" hint-placeholder-val="{{false}}">
             <span style="font-size:12px;color:#4a5b70">Alertas: {{alertTxt}}</span>
-            <button class="btn" onClick="{{concluir}}" disabled="{{cantConcluir}}">Concluir bateria</button>
+            <button class="btn" onClick="{{askConcluir}}" disabled="{{cantConcluir}}">Concluir bateria</button>
           </sc-if>
         </aside>
       </main>
@@ -767,6 +775,34 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
         </div>
       </sc-if>
 
+      <sc-if value="{{isForn}}" hint-placeholder-val="{{false}}">
+        <div style="flex:1;min-height:0;padding:16px 18px;display:flex;gap:14px">
+          <div style="flex:1;min-width:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px">
+            <div><h1 style="margin:0;font-size:22px">Fornecedores</h1><span style="font-size:13px;color:#4a5b70">Aparecem nas listas da Montagem (placa cimentícia) e da Injeção (cimento e EPS). Desativar tira da lista sem mexer no que já foi lançado.</span></div>
+            <sc-if value="{{semFrn}}" hint-placeholder-val="{{false}}"><span style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:10px;padding:10px 12px;font-size:13px">A tabela de fornecedores ainda não existe no banco. O app está usando a lista padrão até ela ser criada.</span></sc-if>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+              <sc-for list="{{fornGrupos}}" as="g" hint-placeholder-count="6">
+                <div style="background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><h2 style="margin:0;font-size:16px">{{g.label}}</h2><span style="font-size:12px;color:#4a5b70;white-space:nowrap">{{g.n}}</span></div>
+                  <sc-if value="{{g.vazio}}" hint-placeholder-val="{{false}}"><span style="font-size:13px;color:#7b8796">Nenhum fornecedor cadastrado.</span></sc-if>
+                  <sc-for list="{{g.itens}}" as="f" hint-placeholder-count="3">
+                    <div style="display:flex;align-items:center;gap:8px;border-top:1px solid #eef1f5;padding-top:6px;min-height:36px"><span style="flex:1;font-weight:600;font-size:14px">{{f.nome}}</span><span style="{{f.chip}}">{{f.sit}}</span><sc-if value="{{f.temBtn}}" hint-placeholder-val="{{false}}"><button class="btn2" style="min-height:34px;padding:0 10px;font-size:12.5px" onClick="{{f.tog}}">{{f.btn}}</button></sc-if></div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="width:290px;flex-shrink:0;align-self:flex-start;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:16px;display:flex;flex-direction:column;gap:12px">
+            <h2 style="margin:0;font-size:18px">Novo fornecedor</h2>
+            <label class="lb">Tipo<lw-select class="in" value="{{nf.tipo}}" onChange="{{setNfTipo}}"><sc-for list="{{fornTipos}}" as="o" hint-placeholder-count="6"><lw-option value="{{o.v}}">{{o.l}}</lw-option></sc-for></lw-select></label>
+            <label class="lb">Nome do fornecedor<input class="in" value="{{nf.nome}}" onChange="{{setNfNome}}" placeholder="ex.: Votorantim"></label>
+            <sc-if value="{{nfErr}}" hint-placeholder-val="{{false}}"><span style="background:#fbe0e0;border:1px solid #e3b4b4;color:#7a1f1f;border-radius:8px;padding:8px 10px;font-size:13px">{{nfErrTxt}}</span></sc-if>
+            <button class="btn" onClick="{{criarForn}}">Cadastrar fornecedor</button>
+            <span style="font-size:12px;color:#4a5b70">Enquanto um tipo não tiver cadastro, o app usa a lista padrão. No primeiro cadastro de um tipo, a lista padrão dele é gravada junto, e você pode desativar o que não usa.</span>
+          </div>
+        </div>
+      </sc-if>
+
       <sc-if value="{{isRegistro}}" hint-placeholder-val="{{false}}">
         <div style="flex:1;min-height:0;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;gap:10px;align-items:flex-end;background:#fff;border:1px solid #e6ebf1;border-radius:16px;box-shadow:0 1px 2px rgba(16,38,66,.05),0 8px 24px rgba(16,38,66,.07);padding:12px 14px">
@@ -922,6 +958,27 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
     </div>
   </sc-if>
 
+  <sc-if value="{{mConc}}" hint-placeholder-val="{{false}}">
+    <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
+      <div role="alertdialog" aria-label="Confirmar conclusão da bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:520px;display:flex;flex-direction:column;gap:14px">
+        <h2 style="margin:0;font-size:20px">Concluir a {{cc.title}}?</h2>
+        <span style="font-size:14px;color:#4a5b70">{{cc.sub}}</span>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center">
+          <div style="background:#dff3e7;border-radius:8px;padding:8px 2px"><span style="font-size:20px;font-weight:700">{{cc.ok}}</span><br><span style="font-size:11px">aprovados</span></div>
+          <div style="background:#fbe0e0;border-radius:8px;padding:8px 2px"><span style="font-size:20px;font-weight:700">{{cc.ref}}</span><br><span style="font-size:11px">refugo</span></div>
+          <div style="background:#fff1c9;border-radius:8px;padding:8px 2px"><span style="font-size:20px;font-weight:700">{{cc.ret}}</span><br><span style="font-size:11px">retrabalho</span></div>
+          <div style="background:#dcebfa;border-radius:8px;padding:8px 2px"><span style="font-size:20px;font-weight:700">{{cc.uso}}</span><br><span style="font-size:11px">uso no estado</span></div>
+        </div>
+        <sc-if value="{{ccAlert}}" hint-placeholder-val="{{false}}"><div style="background:#fff4d6;border:1px solid #d9a400;color:#5c4000;border-radius:10px;padding:10px 12px;font-size:13.5px">{{cc.alerta}}</div></sc-if>
+        <span style="font-size:15px">Depois de concluída, a bateria sai da Inspeção final e fica pronta para exportar. Confirma?</span>
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button class="btn2" onClick="{{cancelConcluir}}">Voltar e revisar</button>
+          <button class="btn" onClick="{{concluir}}">Sim, concluir bateria</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
   <sc-if value="{{mDel}}" hint-placeholder-val="{{false}}">
     <div style="position:absolute;inset:0;z-index:20;background:rgba(7,26,48,.5);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center">
       <div role="dialog" aria-label="Excluir bateria" style="background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(7,26,48,.30);padding:24px;width:500px;display:flex;flex-direction:column;gap:12px">
@@ -975,13 +1032,13 @@ html,body{height:100%;background:#0b223d;overflow:hidden}
   </sc-if>
 </div>
 </template>
-<script src="js/morphdom.min.js?v=3.7.0"></script>
-<script src="js/xlsx.mini.min.js?v=3.7.0"></script>
-<script src="config.js?v=3.7.0"></script>
-<script src="js/runtime.js?v=3.7.0"></script>
-<script src="js/app.js?v=3.7.0"></script>
-<script src="js/qrcode.js?v=3.7.0"></script>
-<script src="js/expedicao.js?v=3.7.0"></script>
+<script src="js/morphdom.min.js?v=3.8.0"></script>
+<script src="js/xlsx.mini.min.js?v=3.8.0"></script>
+<script src="config.js?v=3.8.0"></script>
+<script src="js/runtime.js?v=3.8.0"></script>
+<script src="js/app.js?v=3.8.0"></script>
+<script src="js/qrcode.js?v=3.8.0"></script>
+<script src="js/expedicao.js?v=3.8.0"></script>
 <script>
 (function(){
   var st = document.getElementById('stage');

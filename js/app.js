@@ -1,7 +1,13 @@
 var DEFS = ['BC – Borra de Cimento','CC – Cimentícia Não Colada','CD – Cimentícia Descamando','CF – Cimentícia Fora Posição','EM – Espessura Maior','EP – Engoliu Placa','FD – Falha Desmoldante','FE – Falha no Enchimento','FT – Falha no Traço','PA – Painel Amassado','PQ – Painel Quebrado','PT – Perfil Torto','QE – Quebra por Empilhadeira','TR – Trincado','PC – Placa Soltando Camadas','PP – Placa Presa na Bateria','PR – Perfil Rotacionado','PS – Perfil Solto'];
 var LET = 'ABCDEFGHIJKLMNO';
-var TC = ['#d4e6f8','#d3efdf','#e7ddf6','#fbe8c4','#f8d9e7','#d3eef1'];
-var TB = ['#2f6fb3','#2e8a5c','#7a52b3','#a86c12','#b5477d','#23858f'];
+var TC = ['#8fbdf0','#86d6a6','#c3a6f0','#f5c35c','#f29cc2','#7fd3da'];
+var TBC = ['#1d5fa0','#1f7a48','#6a3fb0','#9a5f00','#a8336a','#127a85'];
+// Fornecedores: lista usada enquanto o tipo não tiver nenhum cadastro em Admin › Fornecedores
+var FORN_TIPOS = [['cim','Cimento'],['eps','EPS'],['sp','Superplastificante'],['inc','Incorporador de ar'],['fib','Fibra'],['pla','Placa cimentícia']];
+var FORN_PADRAO = {cim:['CSN','Nacional','Votorantim','Inter'], eps:['New Pop','King'], pla:['Infibra','Decorlit'], sp:[], inc:[], fib:[]};
+function fornNomes(s, tipo){ var cad = (s.forns || []).filter(function(f){ return f.tipo === tipo; }); if (!cad.length) return FORN_PADRAO[tipo] || [];
+  return cad.filter(function(f){ return f.ativo !== false; }).map(function(f){ return f.nome; }).sort(function(x, y){ return x.localeCompare(y, 'pt-BR'); }); }
+function fornOpts(s, tipo, atual){ var l = fornNomes(s, tipo).slice(); if (atual && atual !== 'N/A' && l.indexOf(atual) < 0) l.unshift(atual); return [{v:'', l:'Selecione…'}].concat(l.map(function(x){ return {v:x, l:x}; })); }
 var DIMS = [{k:'comp',l:'Comprimento',spec:'2994–3006',min:2994,max:3006},{k:'larg',l:'Largura',spec:'597,8–622,2',min:597.8,max:622.2},{k:'lin',l:'Linearidade',spec:'0–3',min:0,max:3},{k:'esp',l:'Espessura',spec:'88,5–91,5',min:88.5,max:91.5},{k:'esq',l:'Esquadro',spec:'0–3',min:0,max:3}];
 var INS = [{k:'cim',l:'Cimento',u:'kg'},{k:'eps',l:'EPS',u:'kg'},{k:'agua',l:'Água',u:'L'},{k:'sp',l:'Superplastificante',u:'L'},{k:'inc',l:'Incorporador de ar',u:'L'},{k:'fib',l:'Fibra',u:'kg'}];
 var DISPC = {'Refugo':['#fbe0e0','#c24141','#8f1f1f'],'Retrabalho':['#fdf0c2','#c99a06','#5c4000'],'Uso no estado':['#dbe8fb','#2f6fb3','#163e6e']};
@@ -197,7 +203,7 @@ function initState(){
   var users = [['admin','Eduardo','Administrador','18/12 16:20'],['montagem.t1','Montagem · turno 1','Montagem','18/12 05:02'],['montagem.t2','Montagem · turno 2','Montagem','17/12 15:58'],['injecao.t1','Injeção · turno 1','Injeção','18/12 05:40'],['injecao.t2','Injeção · turno 2','Injeção','17/12 16:30'],['qualidade.t1','Qualidade · turno 1','Qualidade','18/12 14:35'],['qualidade.t2','Qualidade · turno 2','Qualidade','18/12 00:55'],['qualidade.final','Inspeção final','Inspeção Final','18/12 15:25']].map(function(u){ return {login:u[0], nome:u[1], perfil:u[2], ultimo:u[3], ativo:true}; });
   var acc = [{d:D0, h:'05:02', u:'montagem.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'05:40', u:'injecao.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'14:35', u:'qualidade.t1', onde:'Acesso', t:'Entrou na Produção'},{d:D0, h:'16:20', u:'admin', onde:'Acesso', t:'Entrou no Admin'}];
   return {mode:'home', user:'', lg:{user:'', pass:''}, lgArea:'prod', expTab:'exped', lgErr:'', users:DB ? DB.users : [], acc:DB ? DB.acc : [], su:{nome:'', login:'', pass:'', pass2:''}, suErr:'', impMsg:'', expMsg:'', admTab:'geral', df:{per:'7', ini:'', fim:'', tur:'', bat:'', esp:'', mod:'', kind:'', pal:'', disp:'', def:'', fCim:'', fEps:'', fPla:''}, dfE:{per:'mes', ini:'', fim:'', mod:'', sku:'', cli:'', sit:''}, xf:null, tPage:0, palMode:'pct', prodMode:'bat', fin:{c2P:'', cSP:'', retr:''}, nmIdx:null, nu:{nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}, nuErr:'', rf:{u:'', d:'', t:''}, rgPage:0,
-    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, fi:{data:null, turno:'', bat:'', sku:''}, f:{data:'', turno:'', status:'', bat:'', sit:''}};
+    screen:'montagem', selId:null, sel:[], focus:null, draft:null, modal:null, mTid:null, fichaId:null, tab:'vis', toast:'', tempIn:'', ciclos:DB ? DB.ciclos : [], tracos:DB ? DB.tracos : [], paletes:[], forns:[], nf:{tipo:'cim', nome:''}, nfErr:'', nb:{num:'1', conj:'A', tipo:'Híbrido', esp:'90 mm', placa:'6 mm', forn:'', sku:skuDef('Híbrido', '90 mm')}, nbOpen:false, delId:null, delMot:'', etqP:0, etqF:0, page:0, fp:{data:null, turno:'', bat:'', sku:''}, fi:{data:null, turno:'', bat:'', sku:''}, f:{data:'', turno:'', status:'', bat:'', sit:''}};
 }
 // Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
 var CURA_MIN = 8 * 60;
@@ -325,8 +331,8 @@ function exportXlsx(ciclos, tracos, tag){
 // Tabelas: baterias, tracos (id, dados jsonb, deleted, updated_at), usuarios (login, nome, perfil, ativo, ultimo, h, deleted, updated_at), registro (chave, d, h, u, onde, t).
 var CLOUD_CFG = window.LW_CFG || {};
 var CL = {phase:'start', msg:'', err:'', me:null, account:null, pending:0, lastSync:'', online:true, busy:false,
-  semPal:false, map:{bat:{}, tra:{}, usr:{}}, cur:{}, accSent:{}, accQ:[], ready:false, denied:false};
-var TB = {bat:'baterias', tra:'tracos', usr:'usuarios', reg:'registro', pal:'paletes'};
+  semPal:false, semFrn:false, map:{bat:{}, tra:{}, usr:{}, frn:{}}, cur:{}, accSent:{}, accQ:[], ready:false, denied:false};
+var TB = {bat:'baterias', tra:'tracos', usr:'usuarios', reg:'registro', pal:'paletes', frn:'fornecedores'};
 
 function clLog(){ try { console.log.apply(console, ['[nuvem]'].concat([].slice.call(arguments))); } catch (e) {} }
 
@@ -403,7 +409,7 @@ function applyRemote(k, rows){
     if (k === 'reg') { var acc = s.acc.slice(), mud = false;
       rows.forEach(function(r){ if (CL.accSent[r.chave]) return; CL.accSent[r.chave] = 1; acc.push({d:r.d, h:r.h, u:r.u, onde:r.onde, t:r.t}); mud = true; });
       return mud ? {acc:acc} : {}; }
-    var arr = k === 'bat' ? s.ciclos.slice() : k === 'tra' ? s.tracos.slice() : s.users.slice();
+    var arr = k === 'bat' ? s.ciclos.slice() : k === 'tra' ? s.tracos.slice() : k === 'frn' ? (s.forns || []).slice() : s.users.slice();
     var keyOf = k === 'usr' ? function(o){ return o.login; } : function(o){ return String(o.id); };
     rows.forEach(function(r){
       var ak = k === 'usr' ? r.login : String(r.id);
@@ -415,7 +421,7 @@ function applyRemote(k, rows){
       if (i >= 0) arr[i] = obj; else arr.push(obj);
     });
     var o = {};
-    if (k === 'bat') o.ciclos = arr; else if (k === 'tra') { arr.sort(function(a, b){ return (a.id > b.id) ? 1 : -1; }); o.tracos = arr; } else o.users = arr;
+    if (k === 'bat') o.ciclos = arr; else if (k === 'frn') o.forns = arr; else if (k === 'tra') { arr.sort(function(a, b){ return (a.id > b.id) ? 1 : -1; }); o.tracos = arr; } else o.users = arr;
     return o;
   });
 }
@@ -430,6 +436,7 @@ function markDirty(s){
   scan('bat', s.ciclos || [], function(o){ return String(o.id); });
   scan('tra', s.tracos || [], function(o){ return String(o.id); });
   scan('usr', s.users || [], function(o){ return o.login; });
+  if (!CL.semFrn) scan('frn', s.forns || [], function(o){ return String(o.id); });
   (s.acc || []).forEach(function(a){ var ak = accKey(a); if (!CL.accSent[ak]) { CL.accSent[ak] = 'novo'; CL.accQ.push({k:ak, a:a}); } });
 }
 function cloudAfterUp(s){
@@ -437,11 +444,12 @@ function cloudAfterUp(s){
   markDirty(s); countPending(); saveCache();
   clearTimeout(PUSH_T); PUSH_T = setTimeout(pushAll, 500);
 }
-function countPending(){ var n = CL.accQ.length; ['bat','tra','usr'].forEach(function(k){ Object.keys(CL.map[k]).forEach(function(ak){ if (CL.map[k][ak].dirty) n++; }); }); CL.pending = n; }
+function countPending(){ var n = CL.accQ.length; ['bat','tra','usr','frn'].forEach(function(k){ Object.keys(CL.map[k]).forEach(function(ak){ if (CL.map[k][ak].dirty) n++; }); }); CL.pending = n; }
 function pushAll(){
   if (PUSHING) { PUSH_AGAIN = true; return Promise.resolve(); }
   PUSHING = true; var falhou = false, chain = Promise.resolve();
-  ['tra','bat','usr'].forEach(function(k){
+  ['tra','bat','usr','frn'].forEach(function(k){
+    if (k === 'frn' && CL.semFrn) return;
     var M = CL.map[k], rows = [], keys = [];
     Object.keys(M).forEach(function(ak){ var m = M[ak]; if (!m.dirty) return; keys.push([ak, m.obj ? JSON.stringify(m.obj) : '__del']);
       if (m.del) rows.push(k === 'usr' ? {login:ak, nome:'', perfil:'', ativo:false, ultimo:'', h:'', deleted:true} : {id:ak, dados:null, deleted:true});
@@ -472,8 +480,9 @@ var POLL_T = null;
 function pullAll(){
   if (CL.busy) return Promise.resolve();
   CL.busy = true; var ok = true, chain = Promise.resolve();
-  ['usr','tra','bat','pal','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ if (k === 'pal') CL.semPal = false; applyRemote(k, rows); }).catch(function(e){
-    if (k === 'pal' && (e.status === 403 || e.status === 404)) { CL.semPal = true; return; } // tabela paletes ainda não criada: o resto do app segue normal
+  ['usr','tra','bat','pal','frn','reg'].forEach(function(k){ chain = chain.then(function(){ return readTable(k).then(function(rows){ if (k === 'pal') CL.semPal = false; if (k === 'frn') CL.semFrn = false; applyRemote(k, rows); }).catch(function(e){
+    if (k === 'pal' && (e.status === 403 || e.status === 404)) { CL.semPal = true; return; }
+    if (k === 'frn' && (e.status === 403 || e.status === 404)) { CL.semFrn = true; return; } // tabela fornecedores ainda não criada: usa a lista padrão // tabela paletes ainda não criada: o resto do app segue normal
     if (e.status === 401 || e.status === 403) CL.denied = true; ok = false; CL.err = e.message || String(e); clLog('falha ao ler', k, e); }); }); });
   return chain.then(function(){ CL.busy = false; CL.online = ok; if (ok) { CL.lastSync = hhmm(); if (!CL.pending) CL.err = ''; } saveCache(); refreshUI(); });
 }
@@ -484,7 +493,7 @@ function updateMe(){ var app = window.__app; if (!app) return; var lg = app.stat
 
 var CACHE_T = null;
 function saveCache(){ clearTimeout(CACHE_T); CACHE_T = setTimeout(function(){ var app = window.__app; if (!app) return; var s = app.state;
-  IDB.set('cache', {v:3, url:CLOUD_CFG.url, ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc.slice(-3000), paletes:s.paletes, map:CL.map, cur:CL.cur, accSent:CL.accSent, accQ:CL.accQ}); }, 400); }
+  IDB.set('cache', {v:3, url:CLOUD_CFG.url, ciclos:s.ciclos, tracos:s.tracos, users:s.users, acc:s.acc.slice(-3000), paletes:s.paletes, forns:s.forns, map:CL.map, cur:CL.cur, accSent:CL.accSent, accQ:CL.accQ}); }, 400); }
 
 function cloudStart(){
   if (!CLOUD_CFG.url || !CLOUD_CFG.anonKey) { CL.phase = 'error'; CL.err = 'O app ainda não foi configurado (falta o endereço do Supabase em config.js).'; refreshUI(); return; }
@@ -493,7 +502,7 @@ function cloudStart(){
   IDB.get('cache').then(function(c){
     var temCache = c && c.v === 3 && c.url === CLOUD_CFG.url;
     if (temCache) { CL.map = c.map || CL.map; CL.cur = c.cur || {}; CL.accSent = c.accSent || {}; CL.accQ = c.accQ || [];
-      window.__app.setState({ciclos:c.ciclos || [], tracos:c.tracos || [], users:c.users || [], acc:c.acc || [], paletes:c.paletes || []}); countPending(); }
+      window.__app.setState({ciclos:c.ciclos || [], tracos:c.tracos || [], users:c.users || [], acc:c.acc || [], paletes:c.paletes || [], forns:c.forns || []}); CL.map.frn = CL.map.frn || {}; countPending(); }
     return pullAll().then(function(){
       if (CL.denied && !temCache) { CL.phase = 'noaccess'; refreshUI(); return; }
       CL.ready = true; CL.phase = 'ready';
@@ -531,9 +540,9 @@ class Component extends DCLogic {
         var bg = '#fff', bd = '#c3cdd9', col = '#13263f', sub = '', t = x.traco ? self.tFind(s, x.traco) : null;
         if (mode === 'res' && x.mont && !x.traco) { bg = 'repeating-linear-gradient(45deg,#f6efe2,#f6efe2 4px,#ecdfc6 4px,#ecdfc6 8px)'; bd = '#d8c7a6'; col = '#7a6a4a'; sub = 'NI'; }
         else if (!x.mont) { if (x.nm === 'Falha de montagem') { bg = 'repeating-linear-gradient(45deg,#fbeeee,#fbeeee 4px,#f3dcdc 4px,#f3dcdc 8px)'; bd = '#d9a3a3'; col = '#8f1f1f'; sub = 'MONT'; } else if (x.nm === 'Manutenção') { bg = 'repeating-linear-gradient(45deg,#fdf4e1,#fdf4e1 4px,#f6e4bd 4px,#f6e4bd 8px)'; bd = '#d6b56a'; col = '#6b4a00'; sub = 'MANUT'; } else { bg = 'repeating-linear-gradient(45deg,#eef0f3,#eef0f3 4px,#e1e5ea 4px,#e1e5ea 8px)'; bd = '#d5dbe2'; col = '#7b8796'; sub = 'NM'; } }
-        else if (mode === 'traco') { if (t) { bg = TC[tix(x.traco)]; bd = TB[tix(x.traco)]; sub = 'T' + pad(t.n); } }
+        else if (mode === 'traco') { if (t) { bg = TC[tix(x.traco)]; bd = TBC[tix(x.traco)]; col = '#0b1b2e'; sub = 'T' + pad(t.n); } }
         else { if (x.res === 'ok') { bg = '#dff3e7'; bd = '#3d9a68'; sub = 'OK'; } else if (x.res === 'rep') { var dc = DISPC[x.disp] || ['#fbe0e0','#c24141','#8f1f1f']; bg = dc[0]; bd = dc[1]; col = dc[2]; sub = x.def ? x.def.slice(0,2) : '?'; } else if (t) sub = 'T' + pad(t.n); }
-        var bw = '1px'; if (s.sel.indexOf(i) >= 0 || s.focus === i) { bw = '3px'; bd = '#0f2742'; }
+        var bw = (mode === 'traco' && t) ? '2px' : '1px'; if (s.sel.indexOf(i) >= 0 || s.focus === i) { bw = '3px'; bd = '#0f2742'; }
         cells.push({num:pad(x.n), sub:sub, aria:'Palete ' + p + ' berço ' + x.n, style:'background:' + bg + ';border:' + bw + ' solid ' + bd + ';color:' + col, click: clickFor ? clickFor(x, i) : null});
       });
       var ops = skuSet ? skuOpts(c.tipo, c.esp, p - 1) : [];
@@ -549,7 +558,7 @@ class Component extends DCLogic {
       var ps = {}; c.pos.forEach(function(x){ if (x.traco === t.id) { ps[x.p] = ps[x.p] || []; ps[x.p].push(x.n); } });
       var range = Object.keys(ps).map(function(p){ var a = ps[p]; return 'P' + p + ' ' + pad(Math.min.apply(null, a)) + '–' + pad(Math.max.apply(null, a)); }).join(', ');
       return {label:tLabel(t), range:range, dens:t.dens + ' kg/m³ · ' + t.flow + ' cm' + (bad ? ' · fora da faixa' : ''),
-        style:'background:' + TC[ix] + ';border:' + (bad ? '2px solid #d9a400' : '1px solid ' + TB[ix]),
+        style:'background:' + TC[ix] + ';border:' + (bad ? '2px solid #d9a400' : '2px solid ' + TBC[ix]),
         open:function(){ self.up(function(n){ n.modal = 'traco'; n.mTid = t.id; }); }};
     });
   }
@@ -599,7 +608,7 @@ class Component extends DCLogic {
       v.pals = this.pals(cur, mode, s, clickFor, sc === 'montagem' ? function(p, val){ self.up(function(n){ var c = self.cur(n); if (c.sku[p] !== val) log(c, 'SKU do palete ' + (p + 1) + ' alterado para ' + (val || 'vazio')); c.sku[p] = val; }); } : null);
       v.tracoChips = this.chips(cur, s); v.tracoCount = v.tracoChips.length; v.showTracos = v.tracoChips.length > 0;
       v.legend = mode === 'traco'
-        ? [{label:'Sem traço', dot:'width:12px;height:12px;border-radius:3px;border:1px solid #c3cdd9;background:#fff'},{label:'Cor = traço (T = nº do traço)', dot:'width:12px;height:12px;border-radius:3px;background:' + TC[0] + ';border:1px solid ' + TB[0]},{label:'NM = não montado', dot:'width:12px;height:12px;border-radius:3px;background:#e1e5ea'},{label:'MONT / MANUT = motivo', dot:'width:12px;height:12px;border-radius:3px;background:#f3dcdc;border:1px solid #d6b56a'}]
+        ? [{label:'Sem traço', dot:'width:12px;height:12px;border-radius:3px;border:1px solid #c3cdd9;background:#fff'},{label:'Cor = traço (T = nº do traço)', dot:'width:12px;height:12px;border-radius:3px;background:' + TC[0] + ';border:1px solid ' + TBC[0]},{label:'NM = não montado', dot:'width:12px;height:12px;border-radius:3px;background:#e1e5ea'},{label:'MONT / MANUT = motivo', dot:'width:12px;height:12px;border-radius:3px;background:#f3dcdc;border:1px solid #d6b56a'}]
         : [{label:'Aprovado', dot:'width:12px;height:12px;border-radius:3px;background:#dff3e7;border:1px solid #3d9a68'},{label:'Refugo', dot:'width:12px;height:12px;border-radius:3px;background:#fbe0e0;border:1px solid #c24141'},{label:'Retrabalho', dot:'width:12px;height:12px;border-radius:3px;background:#fdf0c2;border:1px solid #c99a06'},{label:'Uso no estado', dot:'width:12px;height:12px;border-radius:3px;background:#dbe8fb;border:1px solid #2f6fb3'},{label:'Pendente', dot:'width:12px;height:12px;border-radius:3px;background:#fff;border:1px solid #c3cdd9'}];
       v.cantFinishEnch = cnt.comTraco === 0;
       v.enchHint = cnt.semTraco > 0 ? cnt.semTraco + ' berço(s) sem traço. Se finalizar assim, eles ficam como não injetados.' : 'Todos os berços têm traço.';
@@ -647,8 +656,14 @@ class Component extends DCLogic {
     v.showEditor = hasFocus && (v.pFinal || (v.pVd && s.tab === 'vis'));
     v.showPickHint = !hasFocus && (v.pFinal || (v.pVd && s.tab === 'vis'));
     v.showDim = v.pVd && s.tab === 'dim';
-    var tabBase = 'flex:1;min-height:40px;border:0;border-radius:8px;cursor:pointer;font:600 13px Inter,system-ui,sans-serif;white-space:nowrap;padding:0 6px;';
-    v.tabVisStyle = tabBase + (s.tab === 'vis' ? 'background:#fff;color:#13263f;box-shadow:0 1px 2px rgba(0,0,0,.12)' : 'background:transparent;color:#4a5b70');
+    var tabBase = 'flex:1;min-height:52px;border-radius:10px;cursor:pointer;font:700 15px Inter,system-ui,sans-serif;white-space:nowrap;padding:0 8px;';
+    var tabOn = 'border:2px solid #1a5ca6;background:linear-gradient(180deg,#2b7be0,#1a5ca6);color:#fff;box-shadow:0 4px 12px rgba(26,92,166,.30)', tabOff = 'border:2px solid #1a5ca6;background:#fff;color:#1a5ca6';
+    var visPronto = !!(v.pVd && cnt.pend === 0 && !(cur && cur.pos.some(function(x){ return x.res === 'rep' && (!x.def || !x.disp); })));
+    var dimFalta = !!(v.pVd && (v.dimDone || 0) < (v.dimReq || 0));
+    v.vdNudge = visPronto && dimFalta && s.tab === 'vis';
+    v.visTag = visPronto ? '✓' : (cnt.pend ? '· ' + cnt.pend + ' pend.' : '');
+    v.dimTag = dimFalta ? (v.dimDone || 0) + '/' + (v.dimReq || 0) : '✓';
+    v.tabVisStyle = tabBase + (s.tab === 'vis' ? tabOn : tabOff);
     v.showApprove = v.pVd && s.tab === 'vis';
     v.pEtq = sc === 'vd' && !!cur && cur.status === 'Etiquetas pendentes'; v.showEtqPick = v.pEtq;
     v.etq = {items:[]}; v.etqBtns = [];
@@ -668,14 +683,16 @@ class Component extends DCLogic {
       var ops = skuOpts(tipo, esp, p); return {label:'Palete ' + (p + 1) + (ops.length ? '' : ' · sem SKU cadastrado nesta espessura'), kind:kd, kindStyle:kStyle(kd), val:arr[p] || '', opts:ops.map(function(o){ return {v:o.id, l:o.id + ' · ' + o.d}; }),
         set:function(e){ var val = e.target.value; onSet(p, val); }}; }); };
     v.nbSkus = skuRows(s.nb.tipo, s.nb.esp, s.nb.sku, function(p, val){ self.up(function(n){ n.nb.sku[p] = val; }); });
-    v.cantCriar = s.nb.sku.some(function(x){ return !x; });
+    v.nbFornFalta = s.nb.tipo !== '100% SP' && !s.nb.forn;
+    v.cantCriar = s.nb.sku.some(function(x){ return !x; }) || v.nbFornFalta;
     v.modBtns = [['100% SP','100% SP'],['100% 2P','100% 2P'],['Híbrido','Híbrida']].map(function(m){ var on = s.nb.tipo === m[0];
       return {label:m[1], style:'flex:1;min-height:40px;border:0;border-radius:8px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;' + (on ? 'background:#1d5fa0;color:#fff' : 'background:transparent;color:#33475e'),
         pick:function(){ self.up(function(n){ n.nb.tipo = m[0]; n.nb.sku = skuDef(m[0], n.nb.esp); }); }}; });
     if (cur) {
       v.curModelo = modelo(cur.tipo);
       v.curSkus = skuRows(cur.tipo, cur.esp, cur.sku, function(p, val){ self.up(function(n){ var c = self.cur(n); if (c.sku[p] !== val) log(c, 'SKU do palete ' + (p + 1) + ' alterado para ' + (val || 'vazio')); c.sku[p] = val; }); });
-      v.cantFinishMont = cur.sku.some(function(x){ return !x; });
+      v.curFornFalta = cur.tipo !== '100% SP' && (!cur.forn || cur.forn === 'N/A'); v.curForn = cur.forn || ''; v.curFornOpts = fornOpts(s, 'pla', cur.forn);
+      v.cantFinishMont = cur.sku.some(function(x){ return !x; }) || v.curFornFalta;
       v.askDelCur = function(){ self.up(function(n){ n.modal = 'del'; n.delId = cur.id; n.delMot = ''; n.delAdm = ''; n.delPass = ''; n.delErr = ''; }); };
     }
     var dc = s.ciclos.find(function(c){ return c.id === s.delId; });
@@ -686,15 +703,17 @@ class Component extends DCLogic {
     v.setDelPass = function(e){ var val = e.target.value; self.up(function(n){ n.delPass = val; n.delErr = ''; }); };
     v.del = dc ? {title:'Bateria ' + pad(dc.num), sub:modelo(dc.tipo) + ' · ' + dc.esp + ' · ' + dc.data + ' · Turno ' + dc.turno + ' · ' + dc.status,
       warn: dc.pos.some(function(x){ return x.traco; }) ? 'A bateria já tem traços aplicados. Os traços continuam na lista de Traços, mas perdem a ligação com esta bateria.' : 'Tudo o que foi lançado nesta bateria será apagado.'} : {};
-    v.tabDimStyle = tabBase + (s.tab === 'dim' ? 'background:#fff;color:#13263f;box-shadow:0 1px 2px rgba(0,0,0,.12)' : 'background:transparent;color:#4a5b70');
+    v.tabDimStyle = tabBase + (s.tab === 'dim' ? tabOn : (v.vdNudge ? 'border:2px solid #b07d00;background:#f5c35c;color:#3d2a00;box-shadow:0 0 0 4px rgba(245,195,92,.45);animation:lwPulse 1.6s ease-in-out infinite' : tabOff));
     var busy = s.ciclos.filter(function(c){ return ['Em montagem','Pronta p/ injeção','Em injeção','Em cura'].indexOf(c.status) >= 0; }).map(function(c){ return c.num; });
     v.freeNums = []; for (var b = 1; b <= 15; b++) if (busy.indexOf(b) < 0) v.freeNums.push({v:'' + b, l:'Bateria ' + pad(b)});
     v.isSP = s.nb.tipo === '100% SP';
-    v.nbPlaca = v.isSP ? 'N/A' : s.nb.placa; v.nbForn = v.isSP ? 'N/A' : s.nb.forn;
+    v.nbPlaca = v.isSP ? 'N/A' : s.nb.placa; v.nbForn = v.isSP ? 'N/A' : s.nb.forn; v.fornPlaOpts = v.isSP ? [{v:'N/A', l:'N/A'}] : fornOpts(s, 'pla', s.nb.forn);
+    v.nbFornSt = v.nbFornFalta ? 'border:2px solid #d9a400;background:#fffaf0' : '';
     v.nbHint = v.isSP ? 'Bateria 100% SP: espessura e fornecedor da placa ficam bloqueados.' : (s.nb.tipo === 'Híbrido' ? 'Híbrida: paletes 1 e 3 vêm com SKU 2P e 2 e 4 com SP; pode trocar o SKU de qualquer palete.' : 'Os SKUs vêm do cadastro de produtos (APOIO) e filtram pela espessura.');
     var last = s.tracos[s.tracos.length - 1] || {n:0, hora:'—', fornEps:'—', fornCim:'—', densEps:'—', tempo:'—', expEps:'—', tAgua:'—', tTraco:'—', tMist:'—', ins:{}, aj:{}};
     v.last = {label:tLabel(last), hora:last.hora, items:[{k:'Fornecedor EPS', v:last.fornEps},{k:'Fornecedor cimento', v:last.fornCim},{k:'Densidade EPS', v:last.densEps},{k:'Tempo de batida', v:last.tempo + ' min'},{k:'EPS', v:last.expEps},{k:'T. água / traço / mist.', v:last.tAgua + ' / ' + last.tTraco + ' / ' + last.tMist + ' °C'}].concat(INS.map(function(i){ return {k:i.l, v:(last.ins[i.k] || '—') + ' ' + i.u}; }))};
     v.nextTraco = pad(proxTraco(s.tracos));
+    v.fornEpsOpts = fornOpts(s, 'eps', (s.draft || {}).fornEps); v.fornCimOpts = fornOpts(s, 'cim', (s.draft || {}).fornCim);
     v.reuseNote = s.draft && s.draft.reused ? 'Insumos e parâmetros copiados do ' + tLabel(last) + '. Ajuste se mudou algo.' : 'Preencha insumos e parâmetros do traço.';
     var d = s.draft || {}, dn = num(d.dens), fl = num(d.flow);
     v.insRows = s.draft && s.draft.ins ? INS.map(function(i){ return {label:i.l, u:i.u, q:d.ins[i.k], a:d.aj[i.k], aq:i.l + ' quantidade', aa:i.l + ' ajuste',
@@ -752,6 +771,10 @@ class Component extends DCLogic {
     v.mNm = !!nmX; v.nmPos = nmX ? 'P' + nmX.p + '.' + nmX.n : '';
     var setNm = function(m){ return function(){ self.up(function(n){ var c = n.ciclos.find(function(q){ return q.id === n.selId; }); var q = c.pos[n.nmIdx]; q.mont = false; q.nm = m; log(c, 'P' + q.p + '.' + q.n + ' não montado (' + m + ')'); n.modal = null; }); }; };
     v.nmQual = setNm('Falha de montagem'); v.nmManut = setNm('Manutenção'); v.nmCancel = function(){ self.up(function(n){ n.modal = null; }); };
+    v.mConc = s.modal === 'concluir' && sc === 'final' && !!cur; v.cc = {};
+    if (v.mConc) v.cc = {title:'Bateria ' + pad(cur.num), sub:modelo(cur.tipo) + ' · ' + cur.esp + ' · enchimento ' + (cur.injD || cur.data) + ' T' + (cur.injT || cur.turno),
+      ok:'' + cnt.ok, ref:'' + cnt.ref, ret:'' + cnt.ret, uso:'' + cnt.uso, alerta:v.alertTxt && v.alertTxt !== 'nenhum' ? 'Alertas: ' + v.alertTxt + '.' : ''};
+    v.ccAlert = !!v.cc.alerta;
     v.mPick = s.modal === 'fichaPick'; v.pk = {title:'', rows:[]};
     if (v.mPick) { var pkL = s.ciclos.filter(function(c){ return String(c.num) === String(s.pickBat); }).slice().sort(function(x, y){ var a = String(x.data || '').split('/').reverse().join('') + (x.turno || 0) + (x.montH || ''), b = String(y.data || '').split('/').reverse().join('') + (y.turno || 0) + (y.montH || ''); return a < b ? 1 : a > b ? -1 : 0; });
       v.pk = {title:'Bateria ' + pad(s.pickBat), n:pkL.length + ' produção(ões). Escolha qual ficha abrir.', rows:pkL.map(function(c){ return {when:(c.data || '—') + ' · Turno ' + (c.turno || '—'), mod:modelo(c.tipo) + ' · ' + (c.esp || ''), status:c.status, chip:chip(c.status), open:function(){ self.up(function(n){ n.modal = 'ficha'; n.fichaId = c.id; }); }}; })}; }
@@ -820,7 +843,9 @@ class Component extends DCLogic {
       finishVd:function(){ self.up(function(n){ var c = self.cur(n); log(c, 'Inspeção V/D finalizada; lotes e etiquetas gerados'); c.status = 'Etiquetas pendentes'; n.etqP = firstInj(c); n.focus = null; n.tab = 'vis'; }, 'Inspeção V/D finalizada às ' + hhmm() + '. Lotes e etiquetas gerados.'); },
       printEtq:function(){ self.up(function(){}, 'Etiquetas do ' + v.etq.pal.toLowerCase() + ' enviadas para a impressora às ' + hhmm() + '.'); },
       seguir:function(){ self.up(function(n){ var c = self.cur(n); log(c, 'Etiquetas conferidas; liberada para a Inspeção Final'); c.status = 'Aguardando final'; var f = n.ciclos.find(function(x){ return x.id !== c.id && STEPS.vd.indexOf(x.status) >= 0; }); n.selId = f ? f.id : null; n.etqP = 0; }, 'Bateria liberada para a Inspeção Final às ' + hhmm() + '.'); },
-      concluir:function(){ self.up(function(n){ var c = self.cur(n); log(c, 'Bateria concluída'); c.status = 'Concluída'; n.selId = null; n.focus = null; }, 'Bateria concluída às ' + hhmm() + ' e pronta para exportar.'); },
+      askConcluir:function(){ self.up(function(n){ n.modal = 'concluir'; }); },
+      cancelConcluir:function(){ self.up(function(n){ n.modal = null; }); },
+      concluir:function(){ self.up(function(n){ n.modal = null; var c = self.cur(n); if (!c) return; log(c, 'Bateria concluída (confirmado)'); c.status = 'Concluída'; n.selId = null; n.focus = null; }, 'Bateria concluída às ' + hhmm() + ' e pronta para exportar.'); },
       exportar:function(){ var conc = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), rx = exportXlsx(conc, s.tracos, 'pendentes'); if (typeof rx === 'string') { self.up(function(){}, rx); return; } var nb = 0, nf = 0, nt = 0; s.ciclos.forEach(function(c){ if (c.status === 'Concluída') { var r = v.expRows.find(function(q){ return q.bat === 'Bateria ' + pad(c.num) && q.data === c.data; }); var pairs = {}; c.pos.forEach(function(x){ if (x.traco) pairs[x.traco + '-' + x.p] = 1; }); nb += nProd(c); nf += c.pos.filter(function(x){ return x.res === 'rep'; }).length; nt += Object.keys(pairs).length; } }); self.up(function(n){ n.ciclos.forEach(function(c){ if (c.status === 'Concluída') { c.status = 'Exportada'; log(c, 'Exportada para a BD_Operacional'); } }); }, 'Arquivo Excel gerado às ' + hhmm() + ': ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); },
       novaBat:function(){ self.up(function(n){ n.nbOpen = true; n.selId = null; }); },
       setNbNum:function(e){ var val = e.target.value; self.up(function(n){ n.nb.num = val; n.nb.conj = LET.charAt(Number(val) - 1); }); },
@@ -831,7 +856,8 @@ class Component extends DCLogic {
       setNbPlaca:function(e){ var val = e.target.value; self.up(function(n){ n.nb.placa = val; }); },
       setNbForn:function(e){ var val = e.target.value; self.up(function(n){ n.nb.forn = val; }); },
       criar:function(){ var nm = Number(s.nb.num) || Number(v.freeNums[0].v); self.up(function(n){ var id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sp = n.nb.tipo === '100% SP', per = capOf(n.nb.esp); n.ciclos.push({id:id, data:hoje(), turno:turnoAgora(), num:nm, conj:n.nb.conj, tipo:n.nb.tipo, esp:n.nb.esp, sku:n.nb.sku.slice(), placa:sp ? 'N/A' : n.nb.placa, forn:sp ? 'N/A' : n.nb.forn, status:'Em montagem', montH:hhmm(), enchIni:'', fim:'', desmH:'', temp:'', pos:mkPos(null, per), dims:mkDims(0), log:[{h:hhmm(), u:ME, t:'Bateria criada (' + modelo(n.nb.tipo) + ', conjunto ' + n.nb.conj + ', SKUs ' + n.nb.sku.join(' / ') + ')'}]}); n.selId = id; n.nbOpen = false; }, 'Bateria ' + pad(nm) + ' criada às ' + hhmm() + '.'); },
-      finishMont:function(){ self.up(function(n){ var c = self.cur(n); log(c, 'Montagem finalizada'); c.status = 'Pronta p/ injeção'; n.selId = null; }, 'Montagem finalizada às ' + hhmm() + '. A bateria foi para a Injeção.'); }
+      setCurForn:function(e){ var val = e.target.value; self.up(function(n){ var c = self.cur(n); if (c.forn !== val) log(c, 'Fornecedor da placa: ' + (val || '—')); c.forn = val; }); },
+      finishMont:function(){ self.up(function(n){ var c = self.cur(n); if (c.tipo !== '100% SP' && (!c.forn || c.forn === 'N/A')) return; log(c, 'Montagem finalizada'); c.status = 'Pronta p/ injeção'; n.selId = null; }, 'Montagem finalizada às ' + hhmm() + '. A bateria foi para a Injeção.'); }
     });
 
     // ===== modos, login, admin =====
@@ -859,11 +885,11 @@ class Component extends DCLogic {
       self.up(function(n){ n.user = u.login; n.mode = n.lgArea; n.lg = {user:'', pass:''}; var uu = n.users.find(function(x){ return x.login === u.login; }); uu.ultimo = hoje().slice(0, 5) + ' ' + hhmm(); acc(n, {admin:'Entrou no Admin', exped:'Entrou na Expedição'}[n.lgArea] || 'Entrou na Produção', 'Acesso'); }, 'Bem-vindo, ' + u.nome + '.'); };
     v.logout = function(){ self.up(function(n){ acc(n, 'Saiu do app', 'Acesso'); n.user = ''; n.mode = 'home'; n.modal = null; }); };
     v.novaBatNav = function(){ self.up(function(n){ n.screen = 'montagem'; n.nbOpen = true; n.selId = null; n.sel = []; n.focus = null; n.draft = null; n.modal = null; n.tab = 'vis'; }); };
-    var ADM = [['geral','Visão geral','Principais indicadores de produção e qualidade'],['producao','Produção','Volume por dia, turno, espessura, modelo e SKU'],['qualidade','Qualidade e falhas','Disposição, defeitos e posição das falhas'],['baterias','Baterias','Desempenho e situação de cada bateria (1 a 15)'],['tracos','Traços','Densidade, flow e faixas dos traços'],['expedicao','Expedição','M² expedido, notas, paletes e estoque pronto'],['financeiro','Receita perdida','Valor de venda dos painéis refugados, pelo preço da coluna Tabela'],['usuarios','Usuários',''],['registro','Registro de atividades',''],['dados','Dados e exportação','']];
+    var ADM = [['geral','Visão geral','Principais indicadores de produção e qualidade'],['producao','Produção','Volume por dia, turno, espessura, modelo e SKU'],['qualidade','Qualidade e falhas','Disposição, defeitos e posição das falhas'],['baterias','Baterias','Desempenho e situação de cada bateria (1 a 15)'],['tracos','Traços','Densidade, flow e faixas dos traços'],['expedicao','Expedição','M² expedido, notas, paletes e estoque pronto'],['financeiro','Receita perdida','Valor de venda dos painéis refugados, pelo preço da coluna Tabela'],['usuarios','Usuários',''],['fornecedores','Fornecedores',''],['registro','Registro de atividades',''],['dados','Dados e exportação','']];
     var admNav = function(x){ var on = s.admTab === x[0]; return {label:x[1], style:'display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:10px;cursor:pointer;font:600 14px Inter,system-ui,sans-serif;text-align:left;' + (on ? 'background:linear-gradient(180deg,#2b7be0,#1a5ca6);color:#fff;box-shadow:0 4px 12px rgba(26,92,166,.28)' : 'background:transparent;color:#24384f'), go:function(){ self.up(function(n){ if ((n.admTab === 'expedicao') !== (x[0] === 'expedicao')) n.xf = null; n.admTab = x[0]; n.tPage = 0; }); }}; };
     v.admNav1 = ADM.slice(0, 7).map(admNav); v.admNav2 = ADM.slice(7).map(admNav); v.semDados = v.isAdmin && !s.ciclos.length && ['geral','producao','qualidade','baterias','tracos','expedicao','financeiro'].indexOf(s.admTab) >= 0;
     var PG = s.admTab;
-    v.isPainel = v.isAdmin && !!s.ciclos.length && ['geral','producao','qualidade','baterias','tracos','expedicao','financeiro'].indexOf(PG) >= 0; v.isFin = v.isAdmin && PG === 'financeiro'; v.isUsuarios = v.isAdmin && PG === 'usuarios'; v.isRegistro = v.isAdmin && PG === 'registro'; v.isDados = v.isAdmin && PG === 'dados';
+    v.isPainel = v.isAdmin && !!s.ciclos.length && ['geral','producao','qualidade','baterias','tracos','expedicao','financeiro'].indexOf(PG) >= 0; v.isFin = v.isAdmin && PG === 'financeiro'; v.isUsuarios = v.isAdmin && PG === 'usuarios'; v.isForn = v.isAdmin && PG === 'fornecedores'; v.isRegistro = v.isAdmin && PG === 'registro'; v.isDados = v.isAdmin && PG === 'dados';
     v.kpis = []; v.charts = []; v.slicers = []; v.finP = [];
     if (v.isPainel) {
       var pgI = ADM.find(function(x){ return x[0] === PG; }); v.pgTitle = pgI[1]; v.pgSub = pgI[2];
@@ -1166,7 +1192,7 @@ class Component extends DCLogic {
       }
     }
     // portão de acesso: login Microsoft e carga do SharePoint
-    v.isGate = CL.phase !== 'ready'; v.isSetup = !v.isGate && !s.users.some(function(u){ return u.h && u.ativo && u.perfil === 'Administrador'; }); if (v.isGate || v.isSetup) { v.isHome = false; v.isLogin = false; v.isProd = false; v.isExped = false; v.isAdmin = false; v.isPainel = false; v.isUsuarios = false; v.isRegistro = false; v.isDados = false; v.logged = false; }
+    v.isGate = CL.phase !== 'ready'; v.isSetup = !v.isGate && !s.users.some(function(u){ return u.h && u.ativo && u.perfil === 'Administrador'; }); if (v.isGate || v.isSetup) { v.isHome = false; v.isLogin = false; v.isProd = false; v.isExped = false; v.isAdmin = false; v.isPainel = false; v.isUsuarios = false; v.isForn = false; v.isRegistro = false; v.isDados = false; v.logged = false; }
     v.gWait = CL.phase === 'start' || CL.phase === 'loading'; v.gSignin = CL.phase === 'signin'; v.gNo = CL.phase === 'noaccess'; v.gErr = CL.phase === 'error';
     v.gMsg = CL.phase === 'loading' ? (CL.msg || 'Carregando…') : 'Abrindo…'; v.gErrTxt = CL.err || '';
     v.gConta = CL.account ? CL.account.username : '';
@@ -1184,7 +1210,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.7.0'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.8.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
@@ -1212,6 +1238,24 @@ class Component extends DCLogic {
       var err = !u.nome ? 'Informe o nome.' : (!lgn ? 'Informe o usuário.' : (s.users.some(function(x){ return x.login === lgn; }) ? 'Já existe um usuário com esse login.' : (String(u.pass).length < 4 ? 'A senha precisa ter pelo menos 4 caracteres.' : (u.pass !== u.pass2 ? 'As senhas não conferem.' : ''))));
       if (err) { self.up(function(n){ n.nuErr = err; }); return; }
       self.up(function(n){ n.users.push({login:lgn, nome:u.nome, perfil:u.perfil, ultimo:'', ativo:true, h:pwHash(lgn, u.pass)}); acc(n, 'Criou o usuário ' + lgn + ' (' + u.perfil + ')'); n.nu = {nome:'', login:'', perfil:'Qualidade', pass:'', pass2:''}; }, 'Usuário ' + lgn + ' criado.'); };
+    // fornecedores
+    v.nf = s.nf || {tipo:'cim', nome:''}; v.nfErr = !!s.nfErr; v.nfErrTxt = s.nfErr || ''; v.semFrn = CL.semFrn;
+    v.fornTipos = FORN_TIPOS.map(function(t){ return {v:t[0], l:t[1]}; });
+    v.setNfTipo = function(e){ var val = e.target.value; self.up(function(n){ n.nf = Object.assign({}, n.nf, {tipo:val}); n.nfErr = ''; }); };
+    v.setNfNome = function(e){ var val = e.target.value; self.up(function(n){ n.nf = Object.assign({}, n.nf, {nome:val}); n.nfErr = ''; }); };
+    v.criarForn = function(){ var nm = String((s.nf || {}).nome || '').trim().replace(/\s+/g, ' '), tp = (s.nf || {}).tipo || 'cim', tl = (FORN_TIPOS.find(function(t){ return t[0] === tp; }) || [tp, tp])[1];
+      var err = !nm ? 'Informe o nome do fornecedor.' : ((s.forns || []).some(function(f){ return f.tipo === tp && f.nome.toLowerCase() === nm.toLowerCase(); }) ? 'Esse fornecedor já está cadastrado como ' + tl + '.' : '');
+      if (err) { self.up(function(n){ n.nfErr = err; }); return; }
+      self.up(function(n){ n.forns = n.forns || [];
+        if (!n.forns.some(function(f){ return f.tipo === tp; })) (FORN_PADRAO[tp] || []).forEach(function(p, i){ if (p.toLowerCase() !== nm.toLowerCase()) n.forns.push({id:'f' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5), tipo:tp, nome:p, ativo:true, criado:hoje()}); });
+        n.forns.push({id:'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), tipo:tp, nome:nm, ativo:true, criado:hoje()});
+        acc(n, 'Cadastrou o fornecedor ' + nm + ' (' + tl + ')', 'Fornecedores'); n.nf = {tipo:tp, nome:''}; }, 'Fornecedor ' + nm + ' cadastrado em ' + tl + '.'); };
+    v.fornGrupos = FORN_TIPOS.map(function(t){ var cad = (s.forns || []).filter(function(f){ return f.tipo === t[0]; }).sort(function(x, y){ return x.nome.localeCompare(y.nome, 'pt-BR'); });
+      var padrao = !cad.length;
+      var itens = padrao ? (FORN_PADRAO[t[0]] || []).map(function(p){ return {nome:p, sit:'Lista padrão', chip:'font-size:11.5px;border-radius:999px;padding:2px 8px;background:#eef2f7;color:#4a5b70', temBtn:false, btn:'', tog:null}; })
+        : cad.map(function(f){ return {nome:f.nome, sit:f.ativo !== false ? 'Ativo' : 'Inativo', chip:'font-size:11.5px;border-radius:999px;padding:2px 8px;' + (f.ativo !== false ? 'background:#dff3e7;color:#1f6b43' : 'background:#eceff3;color:#6b7a8c'), temBtn:true, btn:f.ativo !== false ? 'Desativar' : 'Ativar',
+          tog:function(){ self.up(function(n){ var x = n.forns.find(function(q){ return q.id === f.id; }); x.ativo = x.ativo === false; acc(n, (x.ativo ? 'Ativou' : 'Desativou') + ' o fornecedor ' + x.nome + ' (' + t[1] + ')', 'Fornecedores'); }); }}; });
+      return {label:t[1], n:padrao ? (itens.length ? 'lista padrão' : 'nenhum') : cad.filter(function(f){ return f.ativo !== false; }).length + ' ativo(s)', itens:itens, vazio:!itens.length}; });
     // registro
     var RG = [];
     s.ciclos.forEach(function(c){ c.log.forEach(function(g){ RG.push({d:g.d || c.data, h:g.h, u:g.u, onde:'Bateria ' + pad(c.num) + ' (' + c.data.slice(0, 5) + ' T' + c.turno + ')', t:g.t, k:'bat'}); }); });
