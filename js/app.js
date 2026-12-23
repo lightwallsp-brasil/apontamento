@@ -181,6 +181,9 @@ function pad(n){ return n < 10 ? '0' + n : '' + n; }
 function num(v){ return parseFloat(String(v).replace(',', '.')); }
 function hhmm(){ var d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
 function hoje(){ var d = new Date(); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
+// Dia de produção: das 00:00 às 06:00 o turno 2 ainda é o do dia anterior (é o dia que vai para a BD e os indicadores).
+// hoje() continua sendo o dia do relógio: vale para fim do enchimento, desmolde (cálculo da cura), registro e faturamento.
+function diaProd(){ var d = new Date(); if (d.getHours() < 6) d.setDate(d.getDate() - 1); return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear(); }
 function turnoAgora(){ var d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return (m >= 360 && m < 860) ? 1 : 2; }
 function chip(s){ var c = CHIP[s] || ['#eee','#333']; return 'align-self:flex-start;white-space:nowrap;background:' + c[0] + ';color:' + c[1] + ';border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600'; }
 function mkPos(f, per){ per = per || 10; var a = []; for (var p = 1; p <= 4; p++) for (var n = 1; n <= per; n++) { var o = {p:p, n:n, mont:true, traco:null, res:null, def:'', disp:''}; if (f) Object.assign(o, f(p, n)); a.push(o); } return a; }
@@ -243,12 +246,12 @@ function initState(){
 // Tempo de cura: do fim da injeção (enchimento) até o desmolde, em minutos. Sem desmolde, conta até agora.
 var CURA_MIN = 8 * 60;
 function dataHora(d, h){ if (!d || !h) return null; var a = d.split('/'), b = h.split(':'); return new Date(+a[2], +a[1] - 1, +a[0], +b[0], +b[1]).getTime(); }
-function fimInj(c){ var h = c.fim || c.enchIni, t = dataHora(c.fimD || c.injD || c.data, h); if (t !== null && !c.fimD && c.fim && c.enchIni && c.fim < c.enchIni) t += 86400000; return t; }
+function fimInj(c){ var h = c.fim || c.enchIni, t = dataHora(c.fimD || c.enchD || c.injD || c.data, h); if (t !== null && !c.fimD && c.fim && c.enchIni && c.fim < c.enchIni) t += 86400000; return t; }
 function curaMin(c){ var a = fimInj(c), b = c.desmH ? dataHora(c.desmD, c.desmH) : (c.status === 'Em cura' ? Date.now() : null); return a === null || b === null ? null : Math.floor((b - a) / 60000); }
 function hMin(m){ var s = m < 0 ? '-' : ''; m = Math.abs(m); return s + Math.floor(m / 60) + ' h ' + pad(m % 60) + ' min'; }
 function curaTxt(c){ var m = curaMin(c); if (m === null) return '—'; return hMin(m) + (c.desmH ? (m < CURA_MIN ? ' (menos de 8 h)' : '') : ' até agora'); }
 // Traço: sequência do dia (volta ao 1 quando muda a data)
-function proxTraco(tracos){ var d = hoje(); return tracos.reduce(function(m, t){ return t.data === d ? Math.max(m, Number(t.n) || 0) : m; }, 0) + 1; }
+function proxTraco(tracos){ var d = diaProd(); return tracos.reduce(function(m, t){ return t.data === d ? Math.max(m, Number(t.n) || 0) : m; }, 0) + 1; }
 function tLabel(t){ return 'Traço ' + pad(t.n); }
 function where(s, tid){
   var r = [];
@@ -610,7 +613,7 @@ class Component extends DCLogic {
         go:function(){ self.up(function(n){ n.screen = k; n.sel = []; n.focus = null; n.draft = null; n.modal = null; n.nbOpen = false; n.tab = 'vis'; n.page = 0; var stp = STEPS[k]; var f = stp ? n.ciclos.find(function(c){ return stp.indexOf(c.status) >= 0; }) : null; n.selId = f ? f.id : null; }); }}; };
     var v = {clock:hoje() + ' ' + hhmm(), turnoNow:turnoAgora(), delBtnLbl:isAdmU ? 'Excluir bateria' : 'Excluir bateria (admin)'};
     v.nav = [['montagem','Montagem'],['injecao','Injeção'],['vd','Inspeção V/D'],['final','Inspeção Final']].map(function(d){ return navItem(d[0], d[1], s.ciclos.filter(function(c){ return STEPS[d[0]].indexOf(c.status) >= 0; }).length); });
-    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === hoje() ? c.pos.filter(injetado).length : 0); }, 0)), navItem('insumos', 'Insumos', '')];
+    v.nav2 = [navItem('tracos', 'Traços', s.tracos.length), navItem('export', 'Baterias e exportação', s.ciclos.filter(function(c){ return c.status === 'Concluída'; }).length), navItem('paineis', 'Painéis', s.ciclos.reduce(function(t, c){ return t + ((c.injD || c.data) === diaProd() ? c.pos.filter(injetado).length : 0); }, 0)), navItem('insumos', 'Insumos', '')];
     v.cards = isStep ? s.ciclos.filter(function(c){ return st.indexOf(c.status) >= 0; }).map(function(c){
       var on = cur && c.id === cur.id;
       return {title:'Bateria ' + pad(c.num), status:c.status, chip:chip(c.status).replace('align-self:flex-start;', ''),
@@ -772,14 +775,15 @@ class Component extends DCLogic {
     var tp = num(s.tempIn);
     v.tempAlert = !isNaN(tp) && tp > 65; v.noTemp = isNaN(tp);
     v.tempStyle = v.tempAlert ? 'border:2px solid #d9a400;background:#fff8e6' : '';
-    var dates = []; s.ciclos.concat(s.tracos).forEach(function(x){ if (dates.indexOf(x.data) < 0) dates.push(x.data); }); v.dateOpts = dates.sort(function(a, b){ return a.split('/').reverse().join('') < b.split('/').reverse().join('') ? 1 : -1; });
+    var dIn = function(c){ return c.injD || c.data; }, tIn = function(c){ return c.injT || c.turno; }; // baterias: dia e turno da injeção (montagem só se ainda não injetou)
+    var dates = []; s.ciclos.map(dIn).concat(s.tracos.map(function(t){ return t.data; })).forEach(function(d){ if (d && dates.indexOf(d) < 0) dates.push(d); }); v.dateOpts = dates.sort(function(a, b){ return a.split('/').reverse().join('') < b.split('/').reverse().join('') ? 1 : -1; });
     v.batOpts = []; for (var bb = 1; bb <= 15; bb++) v.batOpts.push({v:'' + bb, l:'Bateria ' + pad(bb)});
-    var F = s.f, passDT = function(x){ return (!F.data || x.data === F.data) && (!F.turno || '' + x.turno === F.turno); };
-    var cic = s.ciclos.filter(function(c){ return passDT(c) && (!F.status || c.status === F.status); }).sort(function(a, b){ return (a.data.split('/').reverse().join('') + a.turno + pad(a.num)) < (b.data.split('/').reverse().join('') + b.turno + pad(b.num)) ? 1 : -1; });
+    var F = s.f, passDT = function(x){ return (!F.data || x.data === F.data) && (!F.turno || '' + x.turno === F.turno); }, passC = function(c){ return (!F.data || dIn(c) === F.data) && (!F.turno || '' + tIn(c) === F.turno); };
+    var cic = s.ciclos.filter(function(c){ return passC(c) && (!F.status || c.status === F.status); }).sort(function(a, b){ return (dIn(a).split('/').reverse().join('') + tIn(a) + pad(a.num)) < (dIn(b).split('/').reverse().join('') + tIn(b) + pad(b.num)) ? 1 : -1; });
     v.expRows = cic.map(function(c){
       var pairs = {}; c.pos.forEach(function(x){ if (x.traco) pairs[x.traco + '-' + x.p] = 1; });
       var exp = c.status === 'Concluída' || c.status === 'Exportada', m = c.pos.filter(function(x){ return x.mont; }).length, o = c.pos.filter(function(x){ return x.res === 'ok'; }).length;
-      return {data:c.data, turno:'T' + c.turno, bat:'Bateria ' + pad(c.num), tipo:modelo(c.tipo), status:c.status, chip:chip(c.status), aprov: exp || c.status === 'Aguardando final' ? o + ' / ' + m : '—',
+      return {data:dIn(c), turno:'T' + tIn(c), bat:'Bateria ' + pad(c.num), tipo:modelo(c.tipo), status:c.status, chip:chip(c.status), aprov: exp || c.status === 'Aguardando final' ? o + ' / ' + m : '—',
         linhas: exp ? nProd(c) + ' / ' + c.pos.filter(function(x){ return x.res === 'rep'; }).length + ' / ' + Object.keys(pairs).length : '—',
         nB: nProd(c), nF: c.pos.filter(function(x){ return x.res === 'rep'; }).length, nT: Object.keys(pairs).length,
         ficha:function(){ self.up(function(n){ n.modal = 'ficha'; n.fichaId = c.id; }); }};
@@ -856,8 +860,8 @@ class Component extends DCLogic {
       reuseNo:function(){ self.up(function(n){ n.modal = null; n.sel = []; n.draft = {mode:'new', step:'dados', dens:'', flow:'', densEps:'', tempo:'', fornEps:'', fornCim:'', fornSp:'', fornInc:'', fornFib:'', expEps:'', tAgua:'', tTraco:'', tMist:'', ins:emptyIns(), aj:emptyIns()}; }); },
       cancelDraft:function(){ self.up(function(n){ n.draft = null; n.sel = []; }); },
       selEmpty:function(){ self.up(function(n){ var c = self.cur(n); n.sel = []; c.pos.forEach(function(x, i){ if (x.mont && !x.traco) n.sel.push(i); }); }); },
-      confirmTraco:function(){ var k = s.sel.length, nn = proxTraco(s.tracos); self.up(function(n){ var c = self.cur(n), dd = n.draft, id = Date.now(); n.tracos.push({id:id, n:nn, data:hoje(), turno:turnoAgora(), dens:num(dd.dens), flow:num(dd.flow), hora:hhmm(), user:ME, densEps:dd.densEps, tempo:dd.tempo, fornEps:dd.fornEps, fornCim:dd.fornCim, fornSp:dd.fornSp || '', fornInc:dd.fornInc || '', fornFib:dd.fornFib || '', expEps:dd.expEps, tAgua:dd.tAgua, tTraco:dd.tTraco, tMist:dd.tMist, teste:!!dd.teste, ins:dd.ins, aj:dd.aj}); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.injD = hoje(); c.injT = turnoAgora(); } log(c, 'Traço ' + nn + ' aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, 'Traço ' + pad(nn) + ' aplicado em ' + k + ' berço(s) às ' + hhmm() + '.'); },
-      confirmReuse:function(){ var id = Number(d.tid), k = s.sel.length, rl = rt ? tLabel(rt) : ''; self.up(function(n){ var c = self.cur(n); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.injD = hoje(); c.injT = turnoAgora(); } log(c, rl + ' (anterior) aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, rl + ' aplicado também nesta bateria.'); },
+      confirmTraco:function(){ var k = s.sel.length, nn = proxTraco(s.tracos); self.up(function(n){ var c = self.cur(n), dd = n.draft, id = Date.now(); n.tracos.push({id:id, n:nn, data:diaProd(), turno:turnoAgora(), dens:num(dd.dens), flow:num(dd.flow), hora:hhmm(), user:ME, densEps:dd.densEps, tempo:dd.tempo, fornEps:dd.fornEps, fornCim:dd.fornCim, fornSp:dd.fornSp || '', fornInc:dd.fornInc || '', fornFib:dd.fornFib || '', expEps:dd.expEps, tAgua:dd.tAgua, tTraco:dd.tTraco, tMist:dd.tMist, teste:!!dd.teste, ins:dd.ins, aj:dd.aj}); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.enchD = hoje(); c.injD = diaProd(); c.injT = turnoAgora(); } log(c, 'Traço ' + nn + ' aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, 'Traço ' + pad(nn) + ' aplicado em ' + k + ' berço(s) às ' + hhmm() + '.'); },
+      confirmReuse:function(){ var id = Number(d.tid), k = s.sel.length, rl = rt ? tLabel(rt) : ''; self.up(function(n){ var c = self.cur(n); n.sel.forEach(function(i){ c.pos[i].traco = id; }); if (c.status === 'Pronta p/ injeção') { c.status = 'Em injeção'; c.enchIni = hhmm(); c.enchD = hoje(); c.injD = diaProd(); c.injT = turnoAgora(); } log(c, rl + ' (anterior) aplicado em ' + k + ' berço(s)'); n.draft = null; n.sel = []; }, rl + ' aplicado também nesta bateria.'); },
       toBercos:function(){ self.up(function(n){ n.draft.step = 'bercos'; }); },
       toDados:function(){ self.up(function(n){ n.draft.step = 'dados'; }); },
       finishEnch:function(){ self.up(function(n){ var c = self.cur(n), ni = c.pos.filter(function(x){ return x.mont && !x.traco; }).length; c.status = 'Em cura'; c.fim = hhmm(); c.fimD = hoje(); log(c, 'Enchimento finalizado' + (ni ? ' (' + ni + ' berço(s) não injetado(s))' : '')); n.selId = null; }, 'Enchimento finalizado às ' + hhmm() + '. A bateria foi para a Inspeção V/D.'); },
@@ -882,7 +886,7 @@ class Component extends DCLogic {
       askConcluir:function(){ self.up(function(n){ n.modal = 'concluir'; }); },
       cancelConcluir:function(){ self.up(function(n){ n.modal = null; }); },
       concluir:function(){ self.up(function(n){ n.modal = null; var c = self.cur(n); if (!c) return; log(c, 'Bateria concluída (confirmado)'); c.status = 'Concluída'; n.selId = null; n.focus = null; }, 'Bateria concluída às ' + hhmm() + ' e pronta para exportar.'); },
-      exportar:function(){ var conc = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), rx = exportXlsx(conc, s.tracos, 'pendentes'); if (typeof rx === 'string') { self.up(function(){}, rx); return; } var nb = 0, nf = 0, nt = 0; s.ciclos.forEach(function(c){ if (c.status === 'Concluída') { var r = v.expRows.find(function(q){ return q.bat === 'Bateria ' + pad(c.num) && q.data === c.data; }); var pairs = {}; c.pos.forEach(function(x){ if (x.traco) pairs[x.traco + '-' + x.p] = 1; }); nb += nProd(c); nf += c.pos.filter(function(x){ return x.res === 'rep'; }).length; nt += Object.keys(pairs).length; } }); self.up(function(n){ n.ciclos.forEach(function(c){ if (c.status === 'Concluída') { c.status = 'Exportada'; log(c, 'Exportada para a BD_Operacional'); } }); }, 'Arquivo Excel gerado às ' + hhmm() + ': ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); },
+      exportar:function(){ var conc = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), rx = exportXlsx(conc, s.tracos, 'pendentes'); if (typeof rx === 'string') { self.up(function(){}, rx); return; } var nb = 0, nf = 0, nt = 0; s.ciclos.forEach(function(c){ if (c.status === 'Concluída') { var r = v.expRows.find(function(q){ return q.bat === 'Bateria ' + pad(c.num) && q.data === (c.injD || c.data); }); var pairs = {}; c.pos.forEach(function(x){ if (x.traco) pairs[x.traco + '-' + x.p] = 1; }); nb += nProd(c); nf += c.pos.filter(function(x){ return x.res === 'rep'; }).length; nt += Object.keys(pairs).length; } }); self.up(function(n){ n.ciclos.forEach(function(c){ if (c.status === 'Concluída') { c.status = 'Exportada'; log(c, 'Exportada para a BD_Operacional'); } }); }, 'Arquivo Excel gerado às ' + hhmm() + ': ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); },
       novaBat:function(){ self.up(function(n){ n.nbOpen = true; n.selId = null; }); },
       setNbNum:function(e){ var val = e.target.value; self.up(function(n){ n.nb.num = val; n.nb.conj = LET.charAt(Number(val) - 1); }); },
       setNbConj:function(e){ var val = e.target.value; self.up(function(n){ n.nb.conj = val; }); },
@@ -891,7 +895,7 @@ class Component extends DCLogic {
       setNbEsp:function(e){ var val = e.target.value; self.up(function(n){ n.nb.esp = val; n.nb.sku = skuDef(n.nb.tipo, val); }); },
       setNbPlaca:function(e){ var val = e.target.value; self.up(function(n){ n.nb.placa = val; }); },
       setNbForn:function(e){ var val = e.target.value; self.up(function(n){ n.nb.forn = val; }); },
-      criar:function(){ var nm = Number(s.nb.num) || Number(v.freeNums[0].v); self.up(function(n){ var id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sp = n.nb.tipo === '100% SP', per = capOf(n.nb.esp); n.ciclos.push({id:id, data:hoje(), turno:turnoAgora(), num:nm, conj:n.nb.conj, tipo:n.nb.tipo, esp:n.nb.esp, sku:n.nb.sku.slice(), placa:sp ? 'N/A' : n.nb.placa, forn:sp ? 'N/A' : n.nb.forn, status:'Em montagem', montH:hhmm(), enchIni:'', fim:'', desmH:'', temp:'', pos:mkPos(null, per), dims:mkDims(0), log:[{h:hhmm(), u:ME, t:'Bateria criada (' + modelo(n.nb.tipo) + ', conjunto ' + n.nb.conj + ', SKUs ' + n.nb.sku.join(' / ') + ')'}]}); n.selId = id; n.nbOpen = false; }, 'Bateria ' + pad(nm) + ' criada às ' + hhmm() + '.'); },
+      criar:function(){ var nm = Number(s.nb.num) || Number(v.freeNums[0].v); self.up(function(n){ var id = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), sp = n.nb.tipo === '100% SP', per = capOf(n.nb.esp); n.ciclos.push({id:id, data:diaProd(), turno:turnoAgora(), num:nm, conj:n.nb.conj, tipo:n.nb.tipo, esp:n.nb.esp, sku:n.nb.sku.slice(), placa:sp ? 'N/A' : n.nb.placa, forn:sp ? 'N/A' : n.nb.forn, status:'Em montagem', montH:hhmm(), enchIni:'', fim:'', desmH:'', temp:'', pos:mkPos(null, per), dims:mkDims(0), log:[{h:hhmm(), u:ME, t:'Bateria criada (' + modelo(n.nb.tipo) + ', conjunto ' + n.nb.conj + ', SKUs ' + n.nb.sku.join(' / ') + ')'}]}); n.selId = id; n.nbOpen = false; }, 'Bateria ' + pad(nm) + ' criada às ' + hhmm() + '.'); },
       setCurForn:function(e){ var val = e.target.value; self.up(function(n){ var c = self.cur(n); if (c.forn !== val) log(c, 'Fornecedor da placa: ' + (val || '—')); c.forn = val; }); },
       finishMont:function(){ self.up(function(n){ var c = self.cur(n); if (c.tipo !== '100% SP' && (!c.forn || c.forn === 'N/A')) return; log(c, 'Montagem finalizada'); c.status = 'Pronta p/ injeção'; n.selId = null; }, 'Montagem finalizada às ' + hhmm() + '. A bateria foi para a Injeção.'); }
     });
@@ -1246,7 +1250,7 @@ class Component extends DCLogic {
     // dados e exportação
     if (v.isDados) {
       var pend = s.ciclos.filter(function(c){ return c.status === 'Concluída'; }), expo = s.ciclos.filter(function(c){ return c.status === 'Exportada'; }), andam = s.ciclos.length - pend.length - expo.length;
-      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.12.1'};
+      v.dd = {nBat:'' + s.ciclos.length, nPend:'' + pend.length, nExp:'' + expo.length, nAnd:'' + andam, nTra:'' + s.tracos.length, nUsr:'' + s.users.length, size:CL.lastSync || '—', ver:'3.13.0'};
       v.noPend = !pend.length; v.noAll = !(pend.length + expo.length);
       v.expPend = v.exportar;
       v.expAll = function(){ var rx = exportXlsx(pend.concat(expo), s.tracos, 'completo'); self.up(function(n){ acc(n, 'Exportou o Excel completo da BD_Operacional', 'Dados'); }, typeof rx === 'string' ? rx : 'Excel completo gerado: ' + rx.b + ' linha(s) em BATERIA, ' + rx.f + ' em FALHAS e ' + rx.t + ' em TRAÇO.'); };
